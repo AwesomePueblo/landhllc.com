@@ -174,7 +174,7 @@ function renderTrack(){
   $('plist').innerHTML=ps.map(p=>`<button data-n="${esc(p.n)}" class="${sel===p.n?'on':''}"><span class="num">${esc(p.n)}</span><small>${esc(p.name||' ')}</small></button>`).join('')+
     `<button class="add" id="addp">+ Player</button>`;
   const sp=sel!=null?findP(S.team,sel):null;
-  $('hint').innerHTML=sp?`<span>Logging for <b>#${esc(sp.n)}${sp.name?' '+esc(sp.name):''}</b></span><button class="btn" id="editp">Edit player</button>`:(ps.length?'Tap a player, then a stat.':'Add players with + Player, or on the Rosters tab.');
+  $('hint').innerHTML=sp?`<span>Logging for <b>#${esc(sp.n)}${sp.name?' '+esc(sp.name):''}</b></span><button class="btn" id="editp">Edit player</button>`:(ps.length?'Tap a player, then a stat. They stay selected until you tap another player.':'Add players with + Player, or on the Rosters tab.');
   $('pad').innerHTML=STATS.map(s=>(s.g?`<span class="lbl">${s.g}</span>`:'')+`<button data-s="${s.k}" class="${s.c||''}" ${sel==null?'disabled':''}>${s.l}</button>`).join('');
   const recent=S.events.slice(-40).reverse();
   $('log').innerHTML=recent.map(e=>{const p=findP(e.t,e.n);return `<li><span><b>#${esc(e.n)}</b> ${esc(p.name)} · ${esc(LBL[e.s])}</span><em>${esc(S.teams[e.t].name)} ${pname(e.p)}</em><button data-del="${e.id}" aria-label="Delete">×</button></li>`}).join('');
@@ -267,7 +267,7 @@ $('hint').addEventListener('click',e=>{
 $('pad').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||sel==null)return;
   S.events.push({id:Date.now()+Math.random(),t:S.team,n:sel,s:b.dataset.s,p:S.period,at:Date.now()});
-  toast('#'+sel+' '+LBL[b.dataset.s]);sel=null;$('editrow')?.remove();save();render();
+  toast('#'+sel+' '+LBL[b.dataset.s]);$('editrow')?.remove();save();render();
 });
 $('log').addEventListener('click',e=>{const id=e.target.dataset?.del;if(!id)return;S.events=S.events.filter(x=>String(x.id)!==id);save();render()});
 $('undo').onclick=()=>{const e=S.events.pop();if(!e)return toast('Nothing to undo');save();render();toast('Removed #'+e.n+' '+LBL[e.s])};
