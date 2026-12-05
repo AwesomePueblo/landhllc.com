@@ -43,7 +43,11 @@ main{max-width:900px;margin:auto;padding:12px}
 .pl button.on small{color:var(--bg)}
 .pl .add{border-style:dashed;color:var(--mut);font-weight:600}
 .hint{color:var(--mut);font-size:14px;margin:10px 0 6px;min-height:20px}
-.hint b{color:var(--ink)}
+.hint{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.hint b{color:var(--ink)}
+.hint .btn{min-height:36px;padding:0 12px;font-size:14px}
+.edit{background:var(--card);border:2px solid var(--or);border-radius:12px;padding:12px;margin-top:10px}
+.edit .f{display:grid;grid-template-columns:90px minmax(0,1fr);gap:8px}
+.edit label{margin:0 0 4px;font-size:13px}
 .pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .pad button{font-weight:600;font-size:15px;min-height:54px;background:var(--card);border:2px solid var(--line)}
 .pad button.mk{background:var(--mk);color:#fff;border-color:var(--mk)}
@@ -113,7 +117,7 @@ textarea{min-height:150px}
   <section id="v-setup" hidden>
     <label for="hname">Home team name</label><input id="hname" autocomplete="off">
     <label for="hros">Home roster</label><textarea id="hros" placeholder="23 Jordan&#10;3 Iverson&#10;11"></textarea>
-    <p class="sub">One player per line: number, then name (name optional).</p>
+    <p class="sub">One player per line: number, then name (name optional). To fix a number mid-game, the Edit player button on Track is safest; it moves that player's stats too.</p>
     <label for="aname">Away team name</label><input id="aname" autocomplete="off">
     <label for="aros">Away roster</label><textarea id="aros" placeholder="5 Smith&#10;12 Lee"></textarea>
     <label for="plen">Periods</label>
@@ -170,7 +174,7 @@ function renderTrack(){
   $('plist').innerHTML=ps.map(p=>`<button data-n="${esc(p.n)}" class="${sel===p.n?'on':''}"><span class="num">${esc(p.n)}</span><small>${esc(p.name||' ')}</small></button>`).join('')+
     `<button class="add" id="addp">+ Player</button>`;
   const sp=sel!=null?findP(S.team,sel):null;
-  $('hint').innerHTML=sp?`Logging for <b>#${esc(sp.n)}${sp.name?' '+esc(sp.name):''}</b>`:(ps.length?'Tap a player, then a stat.':'Add players with + Player, or on the Rosters tab.');
+  $('hint').innerHTML=sp?`<span>Logging for <b>#${esc(sp.n)}${sp.name?' '+esc(sp.name):''}</b></span><button class="btn" id="editp">Edit player</button>`:(ps.length?'Tap a player, then a stat.':'Add players with + Player, or on the Rosters tab.');
   $('pad').innerHTML=STATS.map(s=>(s.g?`<span class="lbl">${s.g}</span>`:'')+`<button data-s="${s.k}" class="${s.c||''}" ${sel==null?'disabled':''}>${s.l}</button>`).join('');
   const recent=S.events.slice(-40).reverse();
   $('log').innerHTML=recent.map(e=>{const p=findP(e.t,e.n);return `<li><span><b>#${esc(e.n)}</b> ${esc(p.name)} · ${esc(LBL[e.s])}</span><em>${esc(S.teams[e.t].name)} ${pname(e.p)}</em><button data-del="${e.id}" aria-label="Delete">×</button></li>`}).join('');
@@ -213,7 +217,7 @@ document.querySelector('nav').addEventListener('click',e=>{
   for(const s of ['track','box','setup'])$('v-'+s).hidden=s!==v;
   if(v==='setup')renderSetup();if(v==='box')renderBox();window.scrollTo(0,0);
 });
-$('tsel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.team=+b.dataset.t;sel=null;save();renderTrack()});
+$('tsel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.team=+b.dataset.t;sel=null;$('editrow')?.remove();save();renderTrack()});
 $('plist').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.id==='addp'){$('addrow')?.remove();const d=document.createElement('div');d.id='addrow';d.className='row';
@@ -223,12 +227,41 @@ $('plist').addEventListener('click',e=>{
       for(const p of ps){const x=L.find(y=>y.n===p.n);if(x)x.name=p.name||x.name;else L.push(p)}
       L.sort((a,b)=>(parseInt(a.n)||0)-(parseInt(b.n)||0));d.remove();save();renderTrack()};
     $('addok').onclick=go;$('newp').onkeydown=k=>{if(k.key==='Enter')go()};return}
-  sel=sel===b.dataset.n?null:b.dataset.n;renderTrack();
+  $('editrow')?.remove();sel=sel===b.dataset.n?null:b.dataset.n;renderTrack();
+});
+$('hint').addEventListener('click',e=>{
+  if(e.target.id!=='editp'||sel==null)return;
+  $('addrow')?.remove();$('editrow')?.remove();
+  const t=S.team,old=sel,p=findP(t,old);
+  const d=document.createElement('div');d.id='editrow';d.className='edit';
+  d.innerHTML=`<div class="f"><div><label for="en">Number</label><input id="en" inputmode="numeric" autocomplete="off"></div><div><label for="em">Name</label><input id="em" autocomplete="off"></div></div>
+  <div class="row"><button class="btn pri" id="eok">Save</button><button class="btn" id="ecn">Cancel</button><button class="btn dng" id="edel">Remove player</button></div>`;
+  $('hint').after(d);$('en').value=p.n;$('em').value=p.name;$('em').focus();
+  const close=()=>d.remove();
+  $('ecn').onclick=close;
+  $('eok').onclick=()=>{
+    const n=$('en').value.trim().replace(/^#/,''),name=$('em').value.trim();
+    if(!n)return toast('Number is required');
+    const L=S.teams[t].players;
+    if(n!==old&&(L.some(x=>x.n===n)||S.events.some(x=>x.t===t&&x.n===n)))return toast('#'+n+' is already on this team');
+    let x=L.find(y=>y.n===old);if(!x){x={n:old,name:''};L.push(x)}
+    x.n=n;x.name=name;
+    for(const ev of S.events)if(ev.t===t&&ev.n===old)ev.n=n;
+    L.sort((a,b)=>(parseInt(a.n)||0)-(parseInt(b.n)||0));
+    sel=null;close();save();render();toast('Player updated');
+  };
+  $('edel').onclick=()=>{
+    const cnt=S.events.filter(x=>x.t===t&&x.n===old).length;
+    ask(cnt?`Remove #${old} and delete their ${cnt} logged stat${cnt>1?'s':''}?`:`Remove #${old} from the roster?`,()=>{
+      S.teams[t].players=S.teams[t].players.filter(x=>x.n!==old);S.events=S.events.filter(x=>!(x.t===t&&x.n===old));
+      sel=null;close();save();render();toast('Player removed')});
+  };
+  const ent=k=>{if(k.key==='Enter')$('eok').click()};$('en').onkeydown=ent;$('em').onkeydown=ent;
 });
 $('pad').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||sel==null)return;
   S.events.push({id:Date.now()+Math.random(),t:S.team,n:sel,s:b.dataset.s,p:S.period,at:Date.now()});
-  toast('#'+sel+' '+LBL[b.dataset.s]);sel=null;save();render();
+  toast('#'+sel+' '+LBL[b.dataset.s]);sel=null;$('editrow')?.remove();save();render();
 });
 $('log').addEventListener('click',e=>{const id=e.target.dataset?.del;if(!id)return;S.events=S.events.filter(x=>String(x.id)!==id);save();render()});
 $('undo').onclick=()=>{const e=S.events.pop();if(!e)return toast('Nothing to undo');save();render();toast('Removed #'+e.n+' '+LBL[e.s])};
@@ -237,7 +270,11 @@ $('pp').onclick=()=>{S.period++;save();renderScore();renderTrack()};
 $('plen').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.pmode=b.dataset.p;save();renderSetup();renderScore()});
 $('save').onclick=()=>{
   S.teams[0].name=$('hname').value.trim()||'Home';S.teams[1].name=$('aname').value.trim()||'Away';
-  S.teams[0].players=parseRoster($('hros').value);S.teams[1].players=parseRoster($('aros').value);
+  for(const [i,id] of [[0,'hros'],[1,'aros']]){
+    const oldL=S.teams[i].players,newL=parseRoster($(id).value);
+    if(oldL.length===newL.length)oldL.forEach((o,j)=>{const nn=newL[j].n;if(o.n!==nn&&!oldL.some(z=>z.n===nn))for(const ev of S.events)if(ev.t===i&&ev.n===o.n)ev.n=nn});
+    S.teams[i].players=newL;
+  }
   save();render();toast('Rosters saved');document.querySelector('nav [data-v=track]').click();
 };
 $('reset').onclick=()=>ask('Clear every logged stat and start a new game? Rosters stay.',()=>{S.events=[];S.period=1;sel=null;save();render();toast('New game started')});
