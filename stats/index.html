@@ -82,7 +82,16 @@ textarea{min-height:150px}
 .modal.on{display:flex}
 .modal div{background:var(--card);padding:20px;border-radius:14px;max-width:360px}
 [hidden]{display:none!important}
-@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+
+.voice{display:grid;grid-template-columns:60px minmax(0,1fr) auto;gap:6px;margin-bottom:4px}
+.mic{background:var(--or);color:#fff;display:grid;place-items:center;min-height:52px}
+.mic svg{width:26px;height:26px}
+.mic.on{background:var(--ms);animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px #c2362b33}}
+.voice input{min-height:52px}
+.heard{font-size:14px;color:var(--mut);margin:2px 0 10px;min-height:20px}
+.heard b{color:var(--ink)}.heard .bad{color:var(--ms)}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}.mic.on{animation:none}}
 </style>
 </head>
 <body>
@@ -97,6 +106,12 @@ textarea{min-height:150px}
 
 <main>
   <section id="v-track">
+    <div class="voice">
+      <button class="mic" id="mic" aria-label="Speak a stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg></button>
+      <input id="cmd" autocomplete="off" enterkeyhint="go" placeholder="Say or type a play">
+      <button class="btn" id="cmdgo">Log</button>
+    </div>
+    <p class="heard" id="heard">Tap the mic and talk, or type a play in the box.</p>
     <div class="seg" id="tsel"></div>
     <div class="pl" id="plist"></div>
     <p class="hint" id="hint">Tap a player, then a stat.</p>
@@ -290,6 +305,105 @@ $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(csv());toast
   const t=document.createElement('textarea');t.value=csv();document.body.append(t);t.select();try{document.execCommand('copy');toast('Copied')}catch(x){toast('Copy failed')}t.remove()}};
 $('dl').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv()],{type:'text/csv'}));
   a.download='box-score-'+new Date().toLocaleDateString('en-CA')+'.csv';document.body.append(a);a.click();a.remove()}catch(e){toast('Download blocked here, use Copy')}};
+
+/* ---------- voice / typed commands ---------- */
+const ONES={zero:0,oh:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19};
+const TENS={twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
+function words2num(t){
+  return t.replace(/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)[\s-]+(one|two|three|four|five|six|seven|eight|nine)\b/g,(m,a,b)=>TENS[a]+ONES[b])
+   .replace(/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)\b/g,m=>TENS[m])
+   .replace(/\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen)\b/g,m=>ONES[m]);
+}
+function lev(a,b){const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}
+const CATS=[
+ ['FT',/\b(free throws?|freethrows?|foul shots?|ft|charity)\b/],
+ ['AST',/\b(assists?|assisted|dimes?|dished|dish)\b/],
+ ['STL',/\b(steals?|steel|stole|stolen|pick ?pocket)\b/],
+ ['BLK',/\b(blocks?|blocked|swat|swatted|rejected|rejection)\b/],
+ ['TO',/\b(turnovers?|turn ?overs?|turned it over|travel(ed|ing|led|ling)?|lost it|threw it away|double dribble|charge|charged)\b/],
+ ['OR',/\b(offensive (rebound|board)s?|off(ensive)? reb\w*|o ?boards?|put ?back rebound)\b/],
+ ['DR',/\b(defensive (rebound|board)s?|rebounds?|rebounded|boards?|d ?boards?)\b/],
+ ['PF',/\b(fouls?|fouled|reach(ed|ing)?)\b/],
+ ['SHOT',/\b(made|makes?|bucket|basket|buckets|scores?|scored|lay ?ups?|jumpers?|jump shot|dunks?|dunked|shots?|shoots|pointers?|field goal|floater|hits?|andone|misse?s?|missed|bricks?|bricked|air ?ball|no good|pt[23]|[23])\b/]
+];
+const MISS=/\b(miss|misses|missed|no good|bricks?|bricked|air ?ball|short|rims? out)\b/;
+function findPlayer(toks,team){
+  const order=team!=null?[team]:[S.team,1-S.team];
+  for(const t of order)for(const p of S.teams[t].players){
+    const nw=(p.name||'').toLowerCase().split(/\s+/).filter(w=>w.length>=3);
+    for(let i=0;i<toks.length;i++){const w=toks[i];if(w.length<3)continue;
+      if(nw.some(x=>x===w||(x.length>=5&&w.length>=4&&lev(x,w)<=1)))return {t,n:p.n,i,name:true}}
+  }
+  let ni=toks.indexOf('number');
+  if(ni>=0&&/^\d+$/.test(toks[ni+1]||'')){const n=toks[ni+1];for(const t of order)if(S.teams[t].players.some(p=>p.n===n))return {t,n,i:ni+1};return {t:order[0],n,i:ni+1,unknown:true}}
+  for(let i=0;i<toks.length;i++)if(/^\d+$/.test(toks[i]))for(const t of order)if(S.teams[t].players.some(p=>p.n===toks[i]))return {t,n:toks[i],i};
+  return null;
+}
+function parseCommand(raw){
+  let t=' '+raw.toLowerCase().replace(/#\s*/g,' number ').replace(/[^a-z0-9\s'-]/g,' ').replace(/-/g,' ')+' ';
+  t=words2num(t.replace(/\band ?(one|1)\b/g,' andone '));
+  t=t.replace(/\b([23]) ?(pointers?|points?|pts?|ball)\b/g,' pt$1 ').replace(/\b(a|for|hit|hits|made|makes|make|drained|drains|nailed|missed|misses|miss|another|the) ([23])\b/g,'$1 pt$2 ');
+  const team0=S.teams[0].name.toLowerCase(),team1=S.teams[1].name.toLowerCase();
+  const segs=t.split(/\b(?:and|then|also|plus|with)\b|[.,;]/).map(x=>x.trim()).filter(Boolean);
+  const out=[];let cur=sel!=null?{t:S.team,n:sel}:null,teamHint=null,undo=0;
+  for(let seg of segs){
+    if(/\b(undo|scratch that|cancel that|delete that|never mind|nevermind)\b/.test(seg)){undo++;continue}
+    if(/\b(home|us|we)\b/.test(seg)||(team0.length>2&&seg.includes(team0)))teamHint=0;
+    if(/\b(away|visitors?|visiting|them|they|opponents?)\b/.test(seg)||(team1.length>2&&seg.includes(team1)))teamHint=1;
+    const toks=seg.split(/\s+/);
+    const f=findPlayer(toks,teamHint);
+    if(f){cur={t:f.t,n:f.n,unknown:f.unknown};toks.splice(f.i,1)}
+    let rest=' '+toks.join(' ')+' ';
+    const found=[];
+    for(const [k,re] of CATS){
+      const m=rest.match(re);if(!m)continue;
+      if(k==='SHOT'&&found.some(x=>x.k.startsWith('FT')))continue;
+      if(k==='SHOT'&&found.length&&/^\s*(shots?|shoots)\s*$/.test(m[0]))continue;
+      let key=k;
+      if(k==='FT')key=MISS.test(rest)?'FTX':'FTM';
+      if(k==='SHOT'){const three=/\bpt3\b|\b3\b|\btrey\b|\bthree\b|\btriple\b|\blong range\b|\bdeep\b/.test(rest);key=(three?'3':'2')+(MISS.test(rest)?'X':'M')}
+      found.push({k:key,i:m.index});rest=rest.replace(re,' ');
+    }
+    found.sort((a,b)=>a.i-b.i);
+    const last=out[out.length-1];
+    if(!f&&found.length===1&&/^[23]X$/.test(found[0].k)&&!/\b(pt[23]|[23]|lay ?ups?|jump\w*|dunk\w*|bucket|basket|floater|shots?)\b/.test(seg)&&last&&/^[23]M$/.test(last.s)){last.s=last.s[0]+'X';continue}
+    for(const x of found)out.push({t:cur?cur.t:null,n:cur?cur.n:null,s:x.k,unknown:cur&&cur.unknown});
+  }
+  return {out,undo,cur};
+}
+function runCommand(raw){
+  raw=raw.trim();if(!raw)return;
+  const {out,undo,cur}=parseCommand(raw);
+  const msgs=[];
+  for(let i=0;i<undo;i++){const e=S.events.pop();if(e)msgs.push('removed #'+e.n+' '+LBL[e.s])}
+  const bad=out.filter(x=>x.n==null);
+  for(const x of out){if(x.n==null)continue;
+    if(x.unknown&&!S.teams[x.t].players.some(p=>p.n===x.n)){S.teams[x.t].players.push({n:x.n,name:''});S.teams[x.t].players.sort((a,b)=>(parseInt(a.n)||0)-(parseInt(b.n)||0))}
+    S.events.push({id:Date.now()+Math.random(),t:x.t,n:x.n,s:x.s,p:S.period,at:Date.now()});
+    const p=findP(x.t,x.n);msgs.push('#'+x.n+(p.name?' '+p.name:'')+' '+LBL[x.s]);
+  }
+  if(cur&&cur.n!=null&&out.some(x=>x.n!=null)){S.team=cur.t;sel=cur.n}
+  save();render();
+  const h=$('heard');
+  if(msgs.length){h.innerHTML=`Heard "${esc(raw)}" <b>Logged: ${esc(msgs.join(', '))}</b>`+(bad.length?' <span class="bad">(no player for '+bad.length+')</span>':'');toast(msgs.join(', '))}
+  else h.innerHTML=`<span class="bad">Didn't catch a stat in "${esc(raw)}". Try "number 23 three pointer made".</span>`;
+}
+$('cmdgo').onclick=()=>{runCommand($('cmd').value);$('cmd').value=''};
+$('cmd').onkeydown=k=>{if(k.key==='Enter'){k.preventDefault();$('cmdgo').click()}};
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,listening=false;
+function setMic(on){listening=on;$('mic').classList.toggle('on',on);$('mic').setAttribute('aria-label',on?'Stop listening':'Speak a stat')}
+$('mic').onclick=()=>{
+  if(!SR){$('heard').innerHTML='<span class="bad">Voice isn\'t available in this browser. Tap the box and use your keyboard\'s mic instead.</span>';$('cmd').focus();return}
+  if(listening){setMic(false);try{rec.stop()}catch(e){}return}
+  try{
+    rec=new SR();rec.lang='en-US';rec.continuous=true;rec.interimResults=false;rec.maxAlternatives=1;
+    rec.onresult=ev=>{for(let i=ev.resultIndex;i<ev.results.length;i++)if(ev.results[i].isFinal)runCommand(ev.results[i][0].transcript)};
+    rec.onerror=ev=>{if(ev.error==='not-allowed'||ev.error==='service-not-allowed'){setMic(false);$('heard').innerHTML='<span class="bad">Microphone is blocked here. Allow mic access, or tap the box and use your keyboard\'s mic.</span>'}};
+    rec.onend=()=>{if(listening){try{rec.start()}catch(e){setMic(false)}}};
+    rec.start();setMic(true);$('heard').textContent='Listening. Say a play, like "Asher steal and a layup". Tap the mic again to stop.';
+  }catch(e){setMic(false);$('heard').innerHTML='<span class="bad">Couldn\'t start the mic. Tap the box and use your keyboard\'s mic instead.</span>'}
+};
 render();
 }
 </script>
