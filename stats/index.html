@@ -220,13 +220,19 @@ document.querySelector('nav').addEventListener('click',e=>{
 $('tsel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.team=+b.dataset.t;sel=null;$('editrow')?.remove();save();renderTrack()});
 $('plist').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
-  if(b.id==='addp'){$('addrow')?.remove();const d=document.createElement('div');d.id='addrow';d.className='row';
-    d.innerHTML='<input id="newp" placeholder="Number and name, e.g. 23 Jordan" style="flex:1"><button class="btn pri" id="addok">Add</button>';
-    $('plist').after(d);$('newp').focus();
-    const go=()=>{const ps=parseRoster($('newp').value);const L=S.teams[S.team].players;
-      for(const p of ps){const x=L.find(y=>y.n===p.n);if(x)x.name=p.name||x.name;else L.push(p)}
-      L.sort((a,b)=>(parseInt(a.n)||0)-(parseInt(b.n)||0));d.remove();save();renderTrack()};
-    $('addok').onclick=go;$('newp').onkeydown=k=>{if(k.key==='Enter')go()};return}
+  if(b.id==='addp'){$('addrow')?.remove();$('editrow')?.remove();sel=null;renderTrack();
+    const d=document.createElement('div');d.id='addrow';d.className='edit';
+    d.innerHTML=`<div class="f"><div><label for="nn">Number</label><input id="nn" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="next"></div><div><label for="nm">Name (optional)</label><input id="nm" autocomplete="off" autocapitalize="words" enterkeyhint="done"></div></div>
+    <div class="row"><button class="btn pri" id="addok">Add player</button><button class="btn" id="addcn">Cancel</button></div>`;
+    $('plist').after(d);$('nn').focus();
+    const go=()=>{const n=$('nn').value.trim().replace(/^#/,''),name=$('nm').value.trim();
+      if(!n){$('nn').focus();return toast('Enter a number')}
+      const L=S.teams[S.team].players;
+      if(L.some(y=>y.n===n)||S.events.some(x=>x.t===S.team&&x.n===n))return toast('#'+n+' is already on this team');
+      L.push({n,name});L.sort((a,b)=>(parseInt(a.n)||0)-(parseInt(b.n)||0));d.remove();save();renderTrack();toast('Added #'+n)};
+    $('addok').onclick=go;$('addcn').onclick=()=>d.remove();
+    $('nn').onkeydown=k=>{if(k.key==='Enter'){k.preventDefault();$('nm').focus()}};
+    $('nm').onkeydown=k=>{if(k.key==='Enter')go()};return}
   $('editrow')?.remove();sel=sel===b.dataset.n?null:b.dataset.n;renderTrack();
 });
 $('hint').addEventListener('click',e=>{
@@ -234,7 +240,7 @@ $('hint').addEventListener('click',e=>{
   $('addrow')?.remove();$('editrow')?.remove();
   const t=S.team,old=sel,p=findP(t,old);
   const d=document.createElement('div');d.id='editrow';d.className='edit';
-  d.innerHTML=`<div class="f"><div><label for="en">Number</label><input id="en" inputmode="numeric" autocomplete="off"></div><div><label for="em">Name</label><input id="em" autocomplete="off"></div></div>
+  d.innerHTML=`<div class="f"><div><label for="en">Number</label><input id="en" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off"></div><div><label for="em">Name</label><input id="em" autocomplete="off"></div></div>
   <div class="row"><button class="btn pri" id="eok">Save</button><button class="btn" id="ecn">Cancel</button><button class="btn dng" id="edel">Remove player</button></div>`;
   $('hint').after(d);$('en').value=p.n;$('em').value=p.name;$('em').focus();
   const close=()=>d.remove();
