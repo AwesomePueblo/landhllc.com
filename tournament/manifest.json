@@ -1,0 +1,20 @@
+{
+  "id": "/tournament/",
+  "name": "Tournament Maker",
+  "short_name": "Tournaments",
+  "description": "Run any tournament: random games, pick who advances, sign-up by QR code, a live view for everyone, and a history and leaderboard.",
+  "start_url": "/tournament/",
+  "scope": "/tournament/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f1117",
+  "theme_color": "#d50f1c",
+  "categories": ["games", "sports", "entertainment", "utilities"],
+  "lang": "en",
+  "icons": [
+    { "src": "/tournament/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/tournament/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/tournament/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/tournament/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

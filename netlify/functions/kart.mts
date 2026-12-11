@@ -1,4 +1,4 @@
-// Kart Cup tournament storage for landhllc.com/kart.
+// Tournament Maker storage for landhllc.com/tournament (formerly /kart). The /api/kart path is kept so existing phones keep working.
 //
 // GET    /api/kart        list every saved tournament (public, read-only)
 // GET    /api/kart/:id    one tournament (public, read-only)

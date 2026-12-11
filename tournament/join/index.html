@@ -6,12 +6,12 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#eef0f4" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f1117" media="(prefers-color-scheme: dark)">
-<title>Join the Kart Cup - L and H LLC</title>
-<meta name="description" content="Add your name to tonight's kart racing tournament.">
+<title>Join the Tournament - L and H LLC</title>
+<meta name="description" content="Add your name to the tournament.">
 <meta name="robots" content="noindex">
-<link rel="icon" type="image/png" sizes="32x32" href="/kart/favicon-32.png">
-<link rel="apple-touch-icon" href="/kart/apple-touch-icon.png">
-<meta name="apple-mobile-web-app-title" content="Kart Cup">
+<link rel="icon" type="image/png" sizes="32x32" href="/tournament/favicon-32.png">
+<link rel="apple-touch-icon" href="/tournament/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Tournaments">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -96,8 +96,8 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:10
 <body>
 <div class="checker" aria-hidden="true"></div>
 <main class="wrap" id="app"></main>
-<p class="support" style="padding-inline:16px;margin:0 0 32px">Enjoying Kart Cup? <a href="https://venmo.com/u/lukhig" target="_blank" rel="noopener">Support it on Venmo</a> · <a href="/kart/privacy/">Privacy</a></p>
-<script src="/kart/qrcode.js"></script>
+<p class="support" style="padding-inline:16px;margin:0 0 32px">Enjoying Tournament Maker? <a href="https://venmo.com/u/lukhig" target="_blank" rel="noopener">Support it on Venmo</a> · <a href="/tournament/privacy/">Privacy</a></p>
+<script src="/tournament/qrcode.js"></script>
 <script>
 (function(){
 const API='/api/kart/join';
@@ -124,26 +124,26 @@ async function join(name){
   return b;
 }
 
-// Remember when this sign-up list opened, so "Watch the bracket" follows the cup started from it.
+// Remember when this sign-up list opened, so "Watch the bracket" follows the tournament started from it.
 function rememberSince(b){if(b&&b.openedAt)try{localStorage.setItem('kart-watch-since',String(b.openedAt))}catch(e){}}
-const watchBtn=`<a class="btn watch" href="/kart/#watch">Watch the bracket</a>`;
+const watchBtn=`<a class="btn watch" href="/tournament/#watch">Watch the bracket</a>`;
 function namesHTML(){
   const mine=new Set(state.mine.map(n=>n.toLowerCase()));
   return `<div class="names">${state.names.map(n=>`<span class="${mine.has(n.toLowerCase())?'me':''}">${esc(n)}</span>`).join('')}</div>`;
 }
 function closedHTML(){
-  return `<h1>Join the <span>Kart Cup</span></h1>
+  return `<h1>Join the <span>Tournament</span></h1>
     <div class="card done" style="margin-top:22px">
       <div class="big" style="font-size:24px">${state.started?'The tournament has started':'Sign-ups are closed'}</div>
-      <p style="margin:0">${state.started?'No more players can join this one. Catch the next cup!':'No more players can join right now.'}</p>
+      <p style="margin:0">${state.started?'No more players can join this one. Catch the next one!':'No more players can join right now.'}</p>
       ${watchBtn}
-      ${state.names.length?`<p class="muted" style="margin:0">${state.names.length} racer${state.names.length===1?"":"s"} signed up</p>${namesHTML()}`:''}
+      ${state.names.length?`<p class="muted" style="margin:0">${state.names.length} player${state.names.length===1?"":"s"} signed up</p>${namesHTML()}`:''}
     </div>`;
 }
 function formHTML(){
   if(!state.open&&!state.badCode)return closedHTML();
   const needCode=state.badCode||!/^\d{4}$/.test(code);
-  return `<h1>Join the <span>Kart Cup</span></h1>
+  return `<h1>Join the <span>Tournament</span></h1>
     <p class="sub">Add your name and the host will put you in a game.</p>
     <form class="card" id="f">
       ${needCode?`<label for="code">Code from the host<input id="code" class="code" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000" value="${esc(/^\d{4}$/.test(code)?code:'')}"></label>`:''}
@@ -156,7 +156,7 @@ function formHTML(){
 }
 function doneHTML(){
   const j=state.joined;
-  return `<h1>Join the <span>Kart Cup</span></h1>
+  return `<h1>Join the <span>Tournament</span></h1>
     <div class="card done" style="margin-top:22px">
       <div class="tick" aria-hidden="true">✓</div>
       <div class="big">${esc(j.name)}</div>
@@ -168,16 +168,16 @@ function doneHTML(){
     </div>`;
 }
 function displayHTML(){
-  const url=location.origin+'/kart/join/?c='+code;
+  const url=location.origin+'/tournament/join/?c='+code;
   let svg='';
   try{const q=qrcode(0,'M');q.addData(url);q.make();svg=q.createSvgTag({cellSize:8,margin:2,scalable:true})}catch(e){}
   return `<div class="tv">
-    <div><h1>Join the <span>Kart Cup</span></h1>
+    <div><h1>Join the <span>Tournament</span></h1>
       <p class="how">Scan with your phone camera:</p>
       <div class="qr">${svg}</div>
-      <p class="how">Or go to <span class="url">${esc(location.host)}/kart/join</span> and enter</p>
+      <p class="how">Or go to <span class="url">${esc(location.host)}/tournament/join</span> and enter</p>
       <div class="code">${esc(code)}</div></div>
-    <div><p class="count">${state.names.length} racer${state.names.length===1?'':'s'} signed up${state.open?'':state.started?' · the tournament has started':' · sign-ups closed'}</p>${namesHTML()}${state.err?`<p class="err">${esc(state.err)}</p>`:''}</div>
+    <div><p class="count">${state.names.length} player${state.names.length===1?'':'s'} signed up${state.open?'':state.started?' · the tournament has started':' · sign-ups closed'}</p>${namesHTML()}${state.err?`<p class="err">${esc(state.err)}</p>`:''}</div>
   </div>`;
 }
 function render(){
@@ -213,6 +213,6 @@ refresh();
 if(display)setInterval(refresh,4000);
 })();
 </script>
-<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/kart/sw.js',{scope:'/kart/'}).catch(()=>{}));</script>
+<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/tournament/sw.js',{scope:'/tournament/'}).catch(()=>{}));</script>
 </body>
 </html>
