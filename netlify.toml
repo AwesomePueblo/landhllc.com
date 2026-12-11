@@ -26,3 +26,15 @@
   to = "/404"
   status = 404
   force = true
+
+# The tournament app moved from /kart/ to /tournament/. Old links, QR codes and home screen
+# icons forward to the same page. (kart/sw.js still exists, so it is served as-is.)
+[[redirects]]
+  from = "/kart"
+  to = "/tournament/"
+  status = 301
+
+[[redirects]]
+  from = "/kart/*"
+  to = "/tournament/:splat"
+  status = 301

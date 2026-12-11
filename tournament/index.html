@@ -6,15 +6,15 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#eef0f4" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f1117" media="(prefers-color-scheme: dark)">
-<title>Kart Cup Bracket - L and H LLC</title>
-<meta name="description" content="Run a kart racing tournament: random 4-player games, a losers bracket, TV mode, and a history and leaderboard of every cup.">
+<title>Tournament Maker - L and H LLC</title>
+<meta name="description" content="Run any tournament: random games of 2 to 8 players, single or double elimination, sign-up by QR code, a live view, TV mode, and a history and leaderboard.">
 <meta name="robots" content="noindex">
-<link rel="icon" type="image/png" sizes="32x32" href="/kart/favicon-32.png">
-<link rel="apple-touch-icon" href="/kart/apple-touch-icon.png">
-<meta name="apple-mobile-web-app-title" content="Kart Cup">
+<link rel="icon" type="image/png" sizes="32x32" href="/tournament/favicon-32.png">
+<link rel="apple-touch-icon" href="/tournament/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Tournaments">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="manifest" href="/kart/manifest.json">
+<link rel="manifest" href="/tournament/manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
@@ -28,7 +28,7 @@
   gtag('config', 'G-C36SJ9851K');
 </script>
 <style>
-/* Layout: race-control board. Checkered strip, header with tabs, then a horizontally scrolling bracket of round columns, roster below. */
+/* Layout: tournament board. Checkered strip, header with tabs, then a horizontally scrolling bracket of round columns, roster below. */
 :root{
   --bg:#eef0f4; --surface:#ffffff; --surface-2:#f6f7fa; --ink:#14161d; --muted:#5a6070; --line:#d6d9e2;
   --accent:#d81f2a; --accent-ink:#ffffff; --go:#17834a; --go-tint:#e2f4ea; --flag:#f2b705; --flag-tint:#fff4cc;
@@ -206,7 +206,7 @@ table.lb th.rank{text-align:left}
 #toast button{background:transparent;color:var(--flag);border-color:transparent}
 @media (prefers-reduced-motion:no-preference){.chip,.heat{transition:background .15s,border-color .15s}}
 
-/* Cups, losers bracket, settings */
+/* Tournaments, losers bracket, settings */
 .cupline{display:flex;gap:6px;align-items:center;padding:0 2px}
 .cupline select{flex:1;min-width:0;padding:6px 8px;font-size:13px}
 .cupline button{padding:6px 9px;font-size:12px}
@@ -255,8 +255,8 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:10
   <a class="home" href="/">&larr; L and H LLC</a>
   <header class="top">
     <div>
-      <h1>Kart Cup <span>Bracket</span></h1>
-      <p class="tagline">Random 4-player games, pick who advances, repeat until one racer is left.</p>
+      <h1>Tournament <span>Maker</span></h1>
+      <p class="tagline">Random games, pick who advances, repeat until one player is left.</p>
     </div>
     <div class="actions">
       <span id="savestate" class="savestate" role="status"></span>
@@ -273,21 +273,21 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:10
   </nav>
   <div id="hostpanel"></div>
   <div id="app"></div>
-  <p class="support">Enjoying Kart Cup? <a href="https://venmo.com/u/lukhig" target="_blank" rel="noopener">Support it on Venmo</a> · <a href="/kart/privacy/">Privacy</a></p>
+  <p class="support">Enjoying Tournament Maker? <a href="https://venmo.com/u/lukhig" target="_blank" rel="noopener">Support it on Venmo</a> · <a href="/tournament/privacy/">Privacy</a></p>
 </div>
 <datalist id="known-names"></datalist>
 <div id="toast" hidden></div>
 
-<script src="/kart/qrcode.js"></script>
+<script src="/tournament/qrcode.js"></script>
 <script>
 (function(){
 const API='/api/kart';
 const LKEY='kart-cup-current-v2', HKEY='kart-cup-host-key', TKEY='kart-cup-host-token', DKEY='kart-cup-draft', SKEY='kart-cup-signup-seen';
 const LET='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-const SIZES=[2,3,4]; // a Switch game holds 4 players at most
+const SIZES=[2,3,4,5,6,7,8];
 const DEF_POINTS=[15,12,10,9,8,7,6,5,4,3,2,1];
 const LB_MODES={off:'Single elimination',consolation:'Single elimination + consolation bracket',second:'Double elimination: the losers bracket winner plays the unbeaten winner in a grand final'};
-const AVGS=[1,1.5,2,2.5,3];
+const AVGS=[1,1.5,2,2.5,3,4];
 const $=s=>document.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,9);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -323,7 +323,7 @@ function normalize(d){
 }
 function blankDoc(){return normalize({id:'',name:'',date:today(),createdAt:new Date().toISOString(),updatedAt:null,status:'active',champion:null,lbChampion:null})}
 function example(){
-  const d=blankDoc();d.example=true;d.name='Example cup';
+  const d=blankDoc();d.example=true;d.name='Example tournament';
   d.players=['Avery','Blake','Casey','Devon','Emerson','Finley','Harper','Jordan','Kendall','Logan','Morgan','Quinn'].map(n=>({id:uid(),name:n,out:false}));
   S=d;const r=makeRound(d.players.map(p=>p.id),2,false);
   const h=r.heats[0];h.adv=[h.players[2],h.players[0]];
@@ -372,8 +372,8 @@ async function pushRemote(){
 }
 function updateStatus(){
   const el=$('#savestate');let txt='',cls='';
-  if(ui.waiting&&!canWrite)txt='Waiting for the cup to start';
-  else if(RO)txt=champ()?'Viewing saved cup':'Watching live (view only)';
+  if(ui.waiting&&!canWrite)txt='Waiting for the tournament to start';
+  else if(RO)txt=champ()?'Viewing saved tournament':'Watching live (view only)';
   else if(S.example)txt='Example only';
   else if(apiOk===false){txt='Saved on this device only';cls='bad'}
   else if(!canWrite){txt='Not saved to history';cls='bad'}
@@ -385,8 +385,8 @@ function updateStatus(){
   $('#undo').hidden=RO;$('#undo').disabled=!undoStack.length;
   $('#newbtn').hidden=!canWrite&&apiOk!==false&&(RO||ui.waiting);
 }
-// The in-progress cup viewers should see: the most recently updated one. Someone coming
-// from the sign-up page only follows a cup started after sign-ups opened.
+// The in-progress tournament viewers should see: the most recently updated one. Someone coming
+// from the sign-up page only follows a tournament started after sign-ups opened.
 function pickLive(){
   const since=ui.watch?+(lsGet('kart-watch-since')||0):0;
   return (LIST||[]).filter(t=>t.status!=='done'&&(!since||Date.parse(t.createdAt)>=since))
@@ -396,10 +396,10 @@ function startPolling(){
   clearInterval(pollTimer);
   const tv=view==='tv';
   if(ui.waiting&&!canWrite){
-    // Waiting for the host to start: check every 5 seconds and switch over when the cup begins.
+    // Waiting for the host to start: check every 5 seconds and switch over when the tournament begins.
     pollTimer=setInterval(async()=>{
       if(document.hidden)return;
-      try{const b=await api('');LIST=(b.tournaments||[]).map(normalize);const l=pickLive();if(l){ui.waiting=false;await openSaved(l.id,true);toast('The cup has started')}}catch(e){}
+      try{const b=await api('');LIST=(b.tournaments||[]).map(normalize);const l=pickLive();if(l){ui.waiting=false;await openSaved(l.id,true);toast('The tournament has started')}}catch(e){}
     },5000);
     return;
   }
@@ -426,10 +426,11 @@ const curOf=b=>{const a=BR(b);return a[a.length-1]};
 const cur=()=>curOf('main');
 const poolSize=r=>r.heats.reduce((a,h)=>a+h.players.length,0);
 const nextPool=r=>r.heats.flatMap(h=>h.adv);
-const maxAdv=h=>Math.max(1,Math.min(3,h.players.length-1));
+const maxAdv=h=>Math.max(1,h.players.length-1);
 const target=(r,h)=>Math.min(h.n||(r.final?1:r.adv),maxAdv(h));
-// A round drawn as one game (r.final) is the Final only while it sends one racer on.
+// A round drawn as one game (r.final) is the Final only while it sends one player on.
 // If the host advances 2 or 3 from it, it becomes a regular round and another round follows.
+const advOpts=()=>Array.from({length:Math.max(1,S.cfg.size-1)},(_,i)=>i+1);
 const isFinal=r=>!!(r&&r.final&&r.heats[0]&&target(r,r.heats[0])===1);
 const complete=r=>r.heats.every(h=>!h.players.length||h.adv.length>=1);
 // Winner of the main bracket's Final. In single elimination that is the champion; in double
@@ -479,9 +480,9 @@ function heatSizes(n,size){const k=Math.ceil(n/size);return Array.from({length:k
 function shrink(n,size,avg){const hs=heatSizes(n,size);return{n,hs,next:Math.max(1,Math.round(hs.reduce((a,x)=>a+Math.min(avg,Math.max(1,x-1)),0)))}}
 function project(n,c){
   const size=c.size,adv=c.avg||c.adv,fa=finalAt(c);
-  if(n<2)return{error:'You need at least 2 racers.'};
+  if(n<2)return{error:'You need at least 2 players.'};
   const main=[];let m=n;
-  while(m>fa){const r=shrink(m,size,adv);if(r.next>=m||main.length>40)return{error:`With ${adv} advancing per game, the field stops shrinking at ${m} racers. Lower the average.`};r.losers=m-r.next;main.push(r);m=r.next}
+  while(m>fa){const r=shrink(m,size,adv);if(r.next>=m||main.length>40)return{error:`With ${adv} advancing per game, the field stops shrinking at ${m} players. Lower the average.`};r.losers=m-r.next;main.push(r);m=r.next}
   const lbr=[];let lbFinal=0,lbWinner=false;
   if(c.lb==='second'&&!main.length&&m>1){lbWinner=true;if(m-1>=2)lbFinal=m-1}
   if(c.lb!=='off'&&main.length){
@@ -545,8 +546,8 @@ function lbState(){
 }
 
 /* ---------- Setup ---------- */
-// Default cup name with the date and time it was set up, e.g. "Kart Night Nov 16, 2026, 9:46 PM".
-function defaultName(){return 'Kart Night '+fmtDate(today())+', '+new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}
+// Default tournament name with the date and time it was set up, e.g. "Tournament Nov 16, 2026, 9:46 PM".
+function defaultName(){return 'Tournament '+fmtDate(today())+', '+new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}
 function openSetup(){
   // A new tournament starts from a blank slate: no players, default settings, and its own sign-up list.
   draft={name:defaultName(),date:today(),count:8,names:Array(8).fill(''),cfg:defCfg(),sid:null};
@@ -557,7 +558,6 @@ function optionFields(px,c,withShape){
   return `${withShape?`
       <label class="f" for="${px}-size">Players per game<select id="${px}-size" data-k="size">${opt(SIZES,c.size)}</select></label>
       <label class="f" for="${px}-avg">Average advancing per game<select id="${px}-avg" data-k="avg">${opt(AVGS,c.avg)}</select></label>`:''}
-      <label class="f" for="${px}-races">Races per game<select id="${px}-races" data-k="races">${opt([1,2,3,4,5,6,8],c.races)}</select></label>
       <label class="f" for="${px}-elim">Elimination<select id="${px}-elim" data-k="elim">${opt(['single','double'],c.lb==='second'?'double':'single',{single:'Single elimination',double:'Double elimination'})}</select></label>
       ${c.lb==='second'?`<label class="f" for="${px}-gf">Grand final<select id="${px}-gf" data-k="gf">${opt(['reset','one'],c.gf==='one'?'one':'reset',{reset:'Unbeaten player must lose twice',one:'One game decides it'})}</select></label>`:`<label class="f" for="${px}-consol">Losers bracket<span class="checkrow"><input type="checkbox" id="${px}-consol" data-k="consol"${c.lb==='consolation'?' checked':''}>Consolation bracket (never rejoins)</span></label>`}
       <label class="f" for="${px}-norematch">Rematches<span class="checkrow"><input type="checkbox" id="${px}-norematch" data-k="noRematch"${c.noRematch?' checked':''}>Avoid repeat matchups</span></label>
@@ -566,7 +566,7 @@ function optionFields(px,c,withShape){
 function readField(el,c){
   const k=el.dataset.k;if(!k)return false;
   if(k==='size'||k==='adv'||k==='races')c[k]=+el.value;
-  else if(k==='avg'){c.avg=+el.value;c.adv=Math.min(3,Math.max(1,Math.round(c.avg)))}
+  else if(k==='avg'){c.avg=+el.value;c.adv=Math.max(1,Math.round(c.avg))}
   else if(k==='elim')c.lb=el.value==='double'?'second':'off';
   else if(k==='consol')c.lb=el.checked?'consolation':'off';
   else if(k==='noRematch')c[k]=el.checked;
@@ -582,24 +582,24 @@ function setupHTML(){
   if(pr.error)plan=`<span class="bad">${esc(pr.error)}</span>`;
   else{
     const g=n=>`${n} game${n>1?'s':''}`;
-    const li=pr.main.map((x,i)=>`<li>Round ${i+1}: ${i?'about ':''}${x.n} racers, ${sizesText(x.hs)}. About ${x.next} advance. <span class="mono">${g(x.hs.length)}</span></li>`).join('');
-    const lb=pr.lbr.map((x,i)=>`<li>LB Round ${i+1}: about ${x.n} racers, ${sizesText(x.hs)}. <span class="mono">${g(x.hs.length)}</span></li>`).join('')+(pr.lbFinal?`<li>Losers final: ${pr.lbFinal} racers. <span class="mono">1 game</span></li>`:'');
+    const li=pr.main.map((x,i)=>`<li>Round ${i+1}: ${i?'about ':''}${x.n} players, ${sizesText(x.hs)}. About ${x.next} advance. <span class="mono">${g(x.hs.length)}</span></li>`).join('');
+    const lb=pr.lbr.map((x,i)=>`<li>LB Round ${i+1}: about ${x.n} players, ${sizesText(x.hs)}. <span class="mono">${g(x.hs.length)}</span></li>`).join('')+(pr.lbFinal?`<li>Losers final: ${pr.lbFinal} players. <span class="mono">1 game</span></li>`:'');
     const gfLine=pr.gf?`<li>Grand final: the unbeaten winner vs the losers bracket winner. <span class="mono">${c.gf==='one'?'1 game':'1 or 2 games'}</span></li>`:'';
     const extra=pr.gf&&c.gf!=='one'?`, plus 1 if the losers bracket winner takes the first grand final`:'';
-    plan=`<div style="font-size:18px"><strong>About ${g(pr.games)} to crown a champion</strong> <span class="muted">(about ${pr.races} races at ${c.races} per game${extra})</span></div>
+    plan=`<div style="font-size:18px"><strong>About ${g(pr.games)} to crown a champion</strong> ${extra?`<span class="muted">(${extra.slice(2)})</span>`:''}</div>
       <div class="muted" style="font-size:13px">Estimate based on about ${c.avg} advancing from each game. Each game can advance a different number on the night.</div>
-      <ol>${li}<li>${c.lb==='second'?'Winners final':'Final'}: about ${pr.finalN} racers. <span class="mono">1 game</span></li></ol>
+      <ol>${li}<li>${c.lb==='second'?'Winners final':'Final'}: about ${pr.finalN} players. <span class="mono">1 game</span></li></ol>
       ${lb?`<div style="margin-top:8px"><strong>Losers bracket</strong> (estimate, if you draw one losers round after each main round)</div><ol>${lb}</ol>`:''}
       ${gfLine?`<ol style="list-style:none;padding-left:0">${gfLine}</ol>`:''}`;
   }
-  const names=d.names.map((n,i)=>`<label for="s-name-${i}">${String(i+1).padStart(2,'0')}<input id="s-name-${i}" data-i="${i}" class="nm-in" list="known-names" value="${esc(n)}" placeholder="Racer ${i+1}" autocomplete="off"></label>`).join('');
-  const saveNote=canWrite?'This cup will be saved to the history and leaderboard.':(apiOk===false?'History is unreachable right now, so this cup will only be saved on this device.':'You are not logged in as host, so this cup will not be saved to the history. Use Host login first to keep it.');
+  const names=d.names.map((n,i)=>`<label for="s-name-${i}">${String(i+1).padStart(2,'0')}<input id="s-name-${i}" data-i="${i}" class="nm-in" list="known-names" value="${esc(n)}" placeholder="Player ${i+1}" autocomplete="off"></label>`).join('');
+  const saveNote=canWrite?'This tournament will be saved to the history and leaderboard.':(apiOk===false?'History is unreachable right now, so this tournament will only be saved on this device.':'You are not logged in as host, so this tournament will not be saved to the history. Use Host login first to keep it.');
   return `<section class="panel setup">
-    <div><h2>Set up the cup</h2><p class="muted" style="margin:6px 0 0">Enter the field and choose the format. A game is one set of races on the Switch, up to 4 players. Everything here can be changed later, round by round.</p></div>
+    <div><h2>Set up the tournament</h2><p class="muted" style="margin:6px 0 0">Enter the field and choose the format. A game is one matchup of 2 to 8 players; you pick who moves on. Everything here can be changed later, round by round.</p></div>
     <div class="fields">
       <label class="f wide" for="s-tname">Tournament name<input id="s-tname" value="${esc(d.name)}" maxlength="120" autocomplete="off"></label>
       <label class="f" for="s-date">Date<input id="s-date" type="date" value="${esc(d.date)}"></label>
-      <label class="f" for="s-count">How many racers<input id="s-count" type="number" min="2" max="128" value="${d.count}"></label>
+      <label class="f" for="s-count">How many players<input id="s-count" type="number" min="2" max="128" value="${d.count}"></label>
       ${optionFields('s',c,true)}
     </div>
     ${signupPanelHTML(false)}
@@ -620,7 +620,7 @@ function setupHTML(){
 function saveDraft(){lsSet(DKEY,draft?JSON.stringify(draft):null)}
 function setCount(n){const d=draft;n=Math.max(0,Math.min(128,n|0||2));d.count=n;while(d.names.length<n)d.names.push('');d.names.length=n;saveDraft();render()}
 function start(){
-  // Once the cup starts nobody else can sign up.
+  // Once the tournament starts nobody else can sign up.
   if(sig.session&&sig.session.open){sig.session.open=false;sigCall({action:'close',reason:'started'}).catch(()=>{})}
   const d=draft;const seen={};
   undoStack=[];RO=false;clearInterval(pollTimer);
@@ -629,7 +629,7 @@ function start(){
   doc.name=(d.name||'').trim()||defaultName();
   doc.date=d.date||today();
   doc.cfg=d.cfg;doc.nextAdv=d.cfg.adv;doc.lbNextAdv=d.cfg.adv;
-  doc.players=d.names.map((n,i)=>{let nm=n.trim()||`Racer ${i+1}`;const k=nm.toLowerCase();if(seen[k])nm+=' '+(++seen[k]);else seen[k]=1;return{id:uid(),name:nm,out:false}});
+  doc.players=d.names.map((n,i)=>{let nm=n.trim()||`Player ${i+1}`;const k=nm.toLowerCase();if(seen[k])nm+=' '+(++seen[k]);else seen[k]=1;return{id:uid(),name:nm,out:false}});
   S=doc;S.rounds=[makeRound(S.players.map(p=>p.id),d.cfg.adv,S.players.length<=finalAt(d.cfg))];
   sig.entries.forEach(e=>{if(!sigSeen.ids.includes(e.id))sigSeen.ids.push(e.id)});lsSet(SKEY,JSON.stringify(sigSeen));
   draft=null;saveDraft();view='bracket';ui.sel={main:null,lb:null,gf:null};
@@ -638,14 +638,14 @@ function start(){
 
 /* ---------- Bracket view ---------- */
 function waitingHTML(){
-  return `<div class="banner" style="flex-direction:column;align-items:flex-start;gap:6px;padding:22px 20px"><h2>The cup hasn't started yet</h2>
+  return `<div class="banner" style="flex-direction:column;align-items:flex-start;gap:6px;padding:22px 20px"><h2>The tournament hasn't started yet</h2>
     <p class="muted">You're all set. This page switches to the live bracket as soon as the host starts, so you can leave it open.</p></div>`;
 }
 function bracketHTML(){
   if(ui.waiting&&!canWrite)return waitingHTML();
   let h='';
-  if(S.example)h+=`<div class="banner ex"><p><strong>Example tournament.</strong> These 12 names are placeholders and nothing here is saved. Tap racers to try it, then set up your own.</p><button data-act="new" class="primary small">Set up my tournament</button></div>`;
-  else h+=`<div class="tname"><h2>${esc(S.name)}</h2><span class="muted mono" style="font-size:13px">${esc(fmtDate(S.date))}${RO?' · view only':''}</span>${RO&&canWrite?'<button class="small" data-act="takeover">Edit this cup</button>':''}</div>`;
+  if(S.example)h+=`<div class="banner ex"><p><strong>Example tournament.</strong> These 12 names are placeholders and nothing here is saved. Tap players to try it, then set up your own.</p><button data-act="new" class="primary small">Set up my tournament</button></div>`;
+  else h+=`<div class="tname"><h2>${esc(S.name)}</h2><span class="muted mono" style="font-size:13px">${esc(fmtDate(S.date))}${RO?' · view only':''}</span>${RO&&canWrite?'<button class="small" data-act="takeover">Edit this tournament</button>':''}</div>`;
   const c=champ();
   if(RO&&!c)h+=`<div class="banner"><p><strong>Live.</strong> This page updates by itself every 10 seconds. Only the host can change results.</p></div>`;
   if(c)h+=`<div class="champwrap">${champCol(c,'Champion',RO?'':'Open the Final to change the winner.')}</div>`;
@@ -668,7 +668,7 @@ function roundsHTML(b){
 function roundCol(b,r,ri){
   const arr=BR(b),isCur=ri===arr.length-1,live=isCur&&!RO,n=poolSize(r);
   const adv=isFinal(r)?0:nextPool(r).length;
-  const meta=isFinal(r)?`${n} racers · ${S.cfg.races} race${S.cfg.races>1?'s':''}`:`${n} racers · ${r.heats.length} game${r.heats.length>1?'s':''}${adv?` · ${adv} advancing`:''}`;
+  const meta=isFinal(r)?`${n} players`:`${n} players · ${r.heats.length} game${r.heats.length>1?'s':''}${adv?` · ${adv} advancing`:''}`;
   let ctl='';
   if(live&&!r.final)ctl=`<div class="row"><button class="small" data-act="reshuffle" data-b="${b}">Reshuffle games</button></div>`;
   else if(live&&r.final&&n>1&&b!=='gf')ctl=`<div class="row"><button class="small" data-act="reshuffle" data-b="${b}">Redraw ${isFinal(r)?'final':'game'}</button></div>`;
@@ -690,10 +690,10 @@ function heatCard(b,r,ri,h,hi,live){
   else if(live)ct=`<label class="ct advsel">Advance <select data-act="hadv" data-b="${b}" data-r="${ri}" data-h="${hi}" aria-label="How many advance from ${heatLabel(r,hi,b)}">${Array.from({length:maxAdv(h)},(_,k)=>`<option${k+1===t?' selected':''}>${k+1}</option>`).join('')}</select></label>`;
   else ct=isFinal(r)?`<span class="ct ok">${got?'Winner':'No result'}</span>`:`<span class="ct ${got?'ok':''}">${got} advanced</span>`;
   let cupl='';
-  if(live)cupl=`<div class="cupline"><input data-act="cup" data-b="${b}" data-r="${ri}" data-h="${hi}" value="${esc(h.cup||'')}" maxlength="40" placeholder="Cup played (optional)" aria-label="Cup played in ${heatLabel(r,hi,b)}" autocomplete="off"></div>`;
+  if(live)cupl=`<div class="cupline"><input data-act="cup" data-b="${b}" data-r="${ri}" data-h="${hi}" value="${esc(h.cup||'')}" maxlength="40" placeholder="Notes (optional)" aria-label="Notes for ${heatLabel(r,hi,b)}" autocomplete="off"></div>`;
   else if(h.cup)cupl=`<span class="cup">${esc(h.cup)}</span>`;
   const gfHint=b==='gf'?(r.gfGame===2?'Winner of this game is the champion.':S.cfg.gf==='one'?'Winner is the champion.':`${esc(P(r.wbId).name)} is unbeaten and only has to win once. ${esc(P(r.lbId).name)} has one loss: if they win this, a second game decides it.`):'';
-  const hint=live&&b==='gf'?`<div class="hint">${gfHint}</div>`:live?`<div class="hint">${isFinal(r)?'Tap the winner. If more than one racer should move on, tap them too (or raise Advance) and this becomes another round.':r.final?'This game sends more than one racer on, so another round follows. Set Advance to 1 to make it the Final.':'Tap everyone who advances. Drag ⠿ to move a player; drop on a player to swap.'}</div>`:'';
+  const hint=live&&b==='gf'?`<div class="hint">${gfHint}</div>`:live?`<div class="hint">${isFinal(r)?'Tap the winner. If more than one player should move on, tap them too (or raise Advance) and this becomes another round.':r.final?'This game sends more than one player on, so another round follows. Set Advance to 1 to make it the Final.':'Tap everyone who advances. Drag ⠿ to move a player; drop on a player to swap.'}</div>`:'';
   const chips=h.players.map(id=>{
     const rank=h.adv.indexOf(id),on=rank>=0,p=P(id);
     const badge=on?(isFinal(r)?'WIN':'ADV'):(isCur?(b==='gf'&&!h.adv.length?(id===r.wbId?'0 L':'1 L'):''):'OUT');
@@ -710,17 +710,17 @@ function heatCard(b,r,ri,h,hi,live){
 }
 function nextPanel(r){
   const adv=nextPool(r),pool=adv.concat(S.late),m=pool.length,n=poolSize(r),fa=finalAt();
-  if(adv.length>=n)return `<div class="next"><span class="warn">Everyone in this round is marked to advance, so the field would not shrink. Deselect some racers.</span></div>`;
+  if(adv.length>=n)return `<div class="next"><span class="warn">Everyone in this round is marked to advance, so the field would not shrink. Deselect some players.</span></div>`;
   const sizeSel=`<select id="nsize" data-act="nsize">${SIZES.map(x=>`<option${x===S.cfg.size?' selected':''}>${x}</option>`).join('')}</select>`;
   const late=S.late.length?`<div class="muted">Includes ${S.late.length} late arrival${S.late.length>1?'s':''}.</div>`:'';
   if(m<=fa){
-    return `<div class="next"><div><strong>${m} racer${m>1?'s':''} advance.</strong> Next up: the ${DOUBLE()?'winners final':'Final'}.</div>${late}<button class="primary" data-act="draw">Draw the ${DOUBLE()?'winners final':'Final'}</button></div>`;
+    return `<div class="next"><div><strong>${m} player${m>1?'s':''} advance.</strong> Next up: the ${DOUBLE()?'winners final':'Final'}.</div>${late}<button class="primary" data-act="draw">Draw the ${DOUBLE()?'winners final':'Final'}</button></div>`;
   }
   const hs=heatSizes(m,S.cfg.size);
-  const advSel=`<select id="nadv" data-act="nadv">${[1,2,3].map(x=>`<option${x===S.nextAdv?' selected':''}>${x}</option>`).join('')}</select>`;
+  const advSel=`<select id="nadv" data-act="nadv">${advOpts().map(x=>`<option${x===S.nextAdv?' selected':''}>${x}</option>`).join('')}</select>`;
   const pr=project(m,S.cfg);
   const left=pr.error?'':`<span class="muted">About ${pr.main.reduce((a,x)=>a+x.hs.length,0)+1} more main bracket games to a champion, at about ${S.cfg.avg} advancing per game.</span>`;
-  return `<div class="next"><div><strong>${m} racers advance.</strong> Next round: ${sizesText(hs)}.</div>${late}
+  return `<div class="next"><div><strong>${m} players advance.</strong> Next round: ${sizesText(hs)}.</div>${late}
     <div class="row"><span>Players per game</span>${sizeSel}</div>
     <div class="row"><span>Start each game at</span>${advSel}<span>advancing</span></div>
     ${left}
@@ -736,13 +736,13 @@ function lbHTML(){
     let body=`<div><strong>${st.waiting.length} waiting</strong>${names?': '+names:''}</div>`;
     if(st.carry.length)body+=`<div class="muted">${st.carry.length} still alive from the last losers round.</div>`;
     if(!st.lastDone)body+='<div class="muted">Finish the current losers round first.</div>';
-    else if(st.pool.length<2)body+='<div class="muted">Racers drop in here when they are knocked out of the main bracket. Draw a losers round after each main round.</div>';
-    else if(!st.canDraw&&!st.waiting.length&&!st.noMore)body+='<div class="muted">These racers wait for the next main round to finish, then race the new knockouts.</div>';
-    else if(!st.canDraw)body+=`<div class="row"><span>Top</span><select id="lbnadv" data-act="lbnadv">${[1,2,3].map(x=>`<option${x===S.lbNextAdv?' selected':''}>${x}</option>`).join('')}</select><span>advance</span></div><span class="warn">That would not shrink the losers bracket. Lower the number advancing.</span>`;
+    else if(st.pool.length<2)body+='<div class="muted">Players drop in here when they are knocked out of the main bracket. Draw a losers round after each main round.</div>';
+    else if(!st.canDraw&&!st.waiting.length&&!st.noMore)body+='<div class="muted">These players wait for the next main round to finish, then play the new knockouts.</div>';
+    else if(!st.canDraw)body+=`<div class="row"><span>Top</span><select id="lbnadv" data-act="lbnadv">${advOpts().map(x=>`<option${x===S.lbNextAdv?' selected':''}>${x}</option>`).join('')}</select><span>advance</span></div><span class="warn">That would not shrink the losers bracket. Lower the number advancing.</span>`;
     else{
       const label=st.finalNext?'Draw the losers final':`Draw LB Round ${S.lb.length+1}`;
-      const advSel=st.finalNext?'':`<div class="row"><span>Top</span><select id="lbnadv" data-act="lbnadv">${[1,2,3].map(x=>`<option${x===S.lbNextAdv?' selected':''}>${x}</option>`).join('')}</select><span>advance</span></div>`;
-      body+=`${advSel}<button class="primary" data-act="lbdraw">${label} (${st.pool.length} racers)</button>`;
+      const advSel=st.finalNext?'':`<div class="row"><span>Top</span><select id="lbnadv" data-act="lbnadv">${advOpts().map(x=>`<option${x===S.lbNextAdv?' selected':''}>${x}</option>`).join('')}</select><span>advance</span></div>`;
+      body+=`${advSel}<button class="primary" data-act="lbdraw">${label} (${st.pool.length} players)</button>`;
     }
     panel=`<div class="next" style="margin-top:12px">${body}</div>`;
   }
@@ -798,14 +798,14 @@ function rosterHTML(){
     return `<div class="ritem"><input class="rn" id="rn-${p.id}" data-p="${p.id}" value="${esc(p.name)}" aria-label="Name"${RO?' readonly':''}><span class="status ${cls}">${esc(s)}</span>${act}</div>`;
   }).join('');
   return `<section class="panel roster">
-    <div class="row" style="justify-content:space-between"><h2>Racers</h2><span class="muted mono" style="font-size:13px">${S.players.length} entered · ${c?'cup finished':inCur.size+' in the main bracket'}</span></div>
-    ${RO?'':'<p class="muted" style="margin:0;font-size:14px">Edit a name to rename everywhere. Add a late arrival here: they take an open seat in the current round, or join the next round if every game is full. "Put back in" returns a knocked-out racer to the current round.</p>'}
-    ${(c||RO)?'':`<div class="row"><input id="add-name" list="known-names" placeholder="New racer name" autocomplete="off" style="flex:1;max-width:320px"><button data-act="add">Add racer</button></div>`}
+    <div class="row" style="justify-content:space-between"><h2>Players</h2><span class="muted mono" style="font-size:13px">${S.players.length} entered · ${c?'tournament finished':inCur.size+' in the main bracket'}</span></div>
+    ${RO?'':'<p class="muted" style="margin:0;font-size:14px">Edit a name to rename everywhere. Add a late arrival here: they take an open seat in the current round, or join the next round if every game is full. "Put back in" returns a knocked-out player to the current round.</p>'}
+    ${(c||RO)?'':`<div class="row"><input id="add-name" list="known-names" placeholder="New player name" autocomplete="off" style="flex:1;max-width:320px"><button data-act="add">Add player</button></div>`}
     <div class="rlist">${items}</div>
   </section>`;
 }
 function settingsHTML(){
-  return `<details class="panel settings" id="setdet"${ui.setOpen?' open':''}><summary>Cup settings</summary>
+  return `<details class="panel settings" id="setdet"${ui.setOpen?' open':''}><summary>Tournament settings</summary>
     <p class="muted" style="margin:0;font-size:14px">Changes apply right away. Players per game and number advancing are set when you draw each round.</p>
     <div class="fields">${optionFields('c',S.cfg,false)}</div></details>`;
 }
@@ -813,7 +813,7 @@ function settingsHTML(){
 /* ---------- TV ---------- */
 function tvHTML(){
   const bar=(title,sub)=>`<div class="tvbar"><div><div class="tvname">${esc(title)}</div><div class="tvsub">${sub}</div></div><div class="row"><button data-act="fs">Full screen</button><button data-act="tvexit">Exit TV mode</button></div></div>`;
-  if(S.example&&!S.id)return bar('Kart Cup','Waiting for a cup to start')+`<div class="empty">No cup is running right now. This screen switches to the next cup as soon as the host starts one.</div>`;
+  if(S.example&&!S.id)return bar('Tournament Maker','Waiting for a tournament to start')+`<div class="empty">No tournament is running right now. This screen switches to the next tournament as soon as the host starts one.</div>`;
   const c=champ(),st=S.cfg.lb!=='off'?lbState():null;
   if(c){
     const pod=c.slice(1).map((id,i)=>`<div><span class="muted mono">${ord(i+2)}</span> ${esc(P(id).name)}</div>`).join('');
@@ -840,10 +840,10 @@ function tvHeat(b,r,h,i){
 
 /* ---------- History ---------- */
 function historyHTML(){
-  let h=`<div class="row" style="justify-content:space-between;margin-bottom:14px"><h2>Past cups</h2><button class="small" data-act="refresh">Refresh</button></div>`;
+  let h=`<div class="row" style="justify-content:space-between;margin-bottom:14px"><h2>Past tournaments</h2><button class="small" data-act="refresh">Refresh</button></div>`;
   if(apiOk===false)return h+`<div class="empty">The history could not be loaded. Check your connection and refresh.</div>`;
   if(!LIST||listLoading&&!LIST.length)return h+`<div class="empty">Loading history…</div>`;
-  if(!LIST.length)return h+`<div class="empty">No cups saved yet. ${canWrite?'Start a new tournament and it will show up here.':'Log in as host, then start a tournament to save it here.'}</div>`;
+  if(!LIST.length)return h+`<div class="empty">No tournaments saved yet. ${canWrite?'Start a new tournament and it will show up here.':'Log in as host, then start a tournament to save it here.'}</div>`;
   const items=LIST.map(t=>{
     const done=t.status==='done'&&t.champion;
     let pill=done?`<span class="status gold">Won by ${esc(t.champion.name)}</span>`:`<span class="status live">Live now</span>`;
@@ -851,14 +851,14 @@ function historyHTML(){
     const rounds=(t.rounds||[]).length;
     const del=canWrite?(ui.delConfirm===t.id?`<button class="small danger" data-act="del-yes" data-id="${esc(t.id)}">Delete for good</button><button class="small ghost" data-act="del-no">Keep</button>`:`<button class="small ghost" data-act="del" data-id="${esc(t.id)}">Delete</button>`):'';
     const isOpen=S&&S.id===t.id;
-    return `<div class="hitem"><div class="t"><strong>${esc(t.name)}</strong><span class="sub">${esc(fmtDate(t.date))} · ${(t.players||[]).length} racers · ${rounds} round${rounds===1?'':'s'}${t.lb&&t.lb.length?' + losers bracket':''}</span></div>
+    return `<div class="hitem"><div class="t"><strong>${esc(t.name)}</strong><span class="sub">${esc(fmtDate(t.date))} · ${(t.players||[]).length} players · ${rounds} round${rounds===1?'':'s'}${t.lb&&t.lb.length?' + losers bracket':''}</span></div>
       <div class="row">${pill}<button class="small${isOpen?'':' primary'}" data-act="open" data-id="${esc(t.id)}">${isOpen?'Showing':(canWrite&&!done?'Continue':(done?'View':'Watch'))}</button>${del}</div></div>`;
   }).join('');
   return h+`<div class="hlist">${items}</div>`;
 }
 
 /* ---------- Leaderboard ---------- */
-// Leaderboard. A "game" is one set of races. In every game before a Final, a racer
+// Leaderboard. A "game" is one matchup. In every game before a Final, a player
 // either advances (moves on to the next round) or is disqualified (does not qualify
 // to advance). Main and losers bracket games both count. Finals count toward wins only.
 function stats(){
@@ -878,7 +878,7 @@ function stats(){
   return Object.values(M);
 }
 const COLS=[
-  {k:'name',l:'Racer'},{k:'played',l:'Played'},{k:'won',l:'Won'},{k:'adv',l:'Adv'},{k:'dq',l:'DQ'}];
+  {k:'name',l:'Player'},{k:'played',l:'Played'},{k:'won',l:'Won'},{k:'adv',l:'Adv'},{k:'dq',l:'DQ'}];
 // Standings: most tournaments won, then most advances, then fewest disqualifications.
 const standing=(a,b)=>(b.won-a.won)||(b.adv-a.adv)||(a.dq-b.dq);
 const byName=(a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'});
@@ -887,8 +887,8 @@ function leaderboardHTML(){
   if(apiOk===false)return h+`<div class="empty">The leaderboard could not be loaded. Check your connection and refresh.</div>`;
   if(!LIST)return h+`<div class="empty">Loading…</div>`;
   const rows=stats();
-  if(!rows.length)return h+`<div class="empty">No results yet. The leaderboard fills in as cups are saved.</div>`;
-  // Rank by standings; tied racers share a rank.
+  if(!rows.length)return h+`<div class="empty">No results yet. The leaderboard fills in as tournaments are saved.</div>`;
+  // Rank by standings; tied players share a rank.
   rows.sort((a,b)=>standing(a,b)||byName(a,b));
   rows.forEach((r,i)=>{r.rank=i&&standing(rows[i-1],r)===0?rows[i-1].rank:i+1});
   const k=COLS.some(c=>c.k===ui.sort)?ui.sort:'rank';
@@ -904,7 +904,7 @@ function leaderboardHTML(){
       <div><dt>DQ</dt><dd>disqualifications: times they did not qualify to advance</dd></div>
     </dl>
     <div class="tablewrap"><table class="lb"><thead>${head}</thead><tbody>${body}</tbody></table></div>
-    <p class="muted" style="font-size:13px;margin-top:10px">Ranked by tournaments won, then advances, then fewest disqualifications. Racers tied on all three share a rank. Games in the losers bracket count; Finals count only toward Won. Results are linked by name, ignoring capitals. Tap a column heading to sort by it, or # to go back to the rankings.</p>`;
+    <p class="muted" style="font-size:13px;margin-top:10px">Ranked by tournaments won, then advances, then fewest disqualifications. Players tied on all three share a rank. Games in the losers bracket count; Finals count only toward Won. Results are linked by name, ignoring capitals. Tap a column heading to sort by it, or # to go back to the rankings.</p>`;
 }
 function updateKnown(){
   const names=new Set();(LIST||[]).forEach(t=>(t.players||[]).forEach(p=>names.add(p.name)));
@@ -916,7 +916,7 @@ function guessDevice(){const u=navigator.userAgent;return /iPad/.test(u)?'iPad':
 const ago=ms=>{const m=Math.round((Date.now()-ms)/60000);return m<1?'just now':m<60?`${m} min ago`:`${Math.round(m/60)} hr ago`};
 function hostPanelHTML(){
   if(!ui.hostOpen)return'';
-  if(canWrite)return `<section class="panel hostpanel"><h3>This device is the host</h3><p class="muted" style="margin:0;font-size:14px">Only one device can host at a time. Cups you run here are saved to the history automatically. Everyone else sees them read only.</p><div class="row"><button class="small" data-act="logout">Stop hosting on this device</button><button class="small ghost" data-act="host">Close</button></div></section>`;
+  if(canWrite)return `<section class="panel hostpanel"><h3>This device is the host</h3><p class="muted" style="margin:0;font-size:14px">Only one device can host at a time. Tournaments you run here are saved to the history automatically. Everyone else sees them read only.</p><div class="row"><button class="small" data-act="logout">Stop hosting on this device</button><button class="small ghost" data-act="host">Close</button></div></section>`;
   if(ui.holder){const h=ui.holder;
     return `<section class="panel hostpanel"><h3>Another device is hosting</h3>
       <p style="margin:0;font-size:14px"><strong>${esc(h.device)}</strong> has been the host since ${esc(new Date(h.since).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}))} and was last active ${esc(ago(h.lastSeen))}. Only one device can host at a time.</p>
@@ -924,7 +924,7 @@ function hostPanelHTML(){
       <div class="row"><button class="primary" data-act="takeover-host">Take over hosting</button><button class="ghost" data-act="host">Cancel</button></div></section>`}
   const unset=keyConfigured===false?'<p style="margin:0;color:var(--accent);font-weight:600;font-size:14px">Saving is not set up on the site yet. A host passcode has to be added in the site settings first.</p>':'';
   return `<section class="panel hostpanel"><h3>Host login</h3>
-    <p class="muted" style="margin:0;font-size:14px">Enter the host passcode to run cups and save them. Only one device can host at a time. Everyone else can watch the live cup, the history and the leaderboard without it.</p>${unset}
+    <p class="muted" style="margin:0;font-size:14px">Enter the host passcode to run tournaments and save them. Only one device can host at a time. Everyone else can watch the live tournament, the history and the leaderboard without it.</p>${unset}
     <form class="row" id="hostform"><input id="hostkey" type="password" autocomplete="current-password" placeholder="Host passcode" style="flex:1;max-width:240px"><input id="hostdev" value="${esc(guessDevice())}" maxlength="60" aria-label="Name for this device" title="Name for this device" style="max-width:160px"><button class="primary" type="submit">Log in</button><button class="ghost" type="button" data-act="host">Cancel</button></form>
     ${ui.hostMsg?`<p style="margin:0;color:var(--accent);font-size:14px">${esc(ui.hostMsg)}</p>`:''}</section>`;
 }
@@ -935,7 +935,7 @@ async function login(key,force){
     const b=await api('/host',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'claim',force:!!force,device})});
     hostToken=b.token;lsSet(HKEY,key);lsSet(TKEY,hostToken);ui.holder=null;ui.hostOpen=false;
     await refreshList();pollSignups();
-    toast('This device is now the host. Cups will be saved.');
+    toast('This device is now the host. Tournaments will be saved.');
     if(RO&&S.id&&!champ()){RO=false;clearInterval(pollTimer);undoStack=[];saveLocal();saveState='saved'}
     else if(!RO&&!S.example&&S.id)queueRemote();
   }catch(e){
@@ -968,14 +968,14 @@ function removeFromCurrent(id){
     if(!r.final)r.heats=r.heats.filter(h=>h.players.length)});
   S.late=S.late.filter(x=>x!==id);
 }
-// Seat a late or returning racer: an open seat now, else the next round.
+// Seat a late or returning player: an open seat now, else the next round.
 function seat(id){const r=cur(),open=r.heats.filter(h=>h.players.length<S.cfg.size);
   if(open.length){open.reduce((a,h)=>h.players.length<a.players.length?h:a).players.push(id);return'now'}
   if(r.final)return'full';if(!S.late.includes(id))S.late.push(id);return'next'}
 const seatMsg=(n,w)=>w==='now'?`${n} added to the current round`:w==='next'?`Every game is full. ${n} joins the next round.`:`The Final is full, so ${n} could not be added.`;
 async function openSaved(id,keepView){
   let t=(LIST||[]).find(x=>x.id===id);
-  try{const b=await api('/'+id);t=b.tournament}catch(e){if(!t){toast('Could not open that cup.');return}}
+  try{const b=await api('/'+id);t=b.tournament}catch(e){if(!t){toast('Could not open that tournament.');return}}
   const done=t.status==='done';
   undoStack=[];
   S=normalize(JSON.parse(JSON.stringify(t)));ui.sel={main:null,lb:null,gf:null};
@@ -983,12 +983,12 @@ async function openSaved(id,keepView){
   if(!RO){saveLocal();saveState='saved'}
   if(!keepView){view='bracket';if(location.hash!=='#bracket')history.replaceState(null,'','#bracket')}
   render();startPolling();
-  if(done&&canWrite&&!keepView)toast('Finished cups open as view only. Use Edit this cup to change results.');
+  if(done&&canWrite&&!keepView)toast('Finished tournaments open as view only. Use Edit this tournament to change results.');
 }
 /* ---------- Player sign-ups ---------- */
 let sig={session:null,entries:[]},sigTimer=null,sigSeen={sid:'',ids:[]};
 try{const v=JSON.parse(lsGet(SKEY));if(v&&v.ids)sigSeen=v}catch(e){}
-const joinUrl=()=>sig.session?`${location.origin}/kart/join/?c=${sig.session.code}`:'';
+const joinUrl=()=>sig.session?`${location.origin}/tournament/join/?c=${sig.session.code}`:'';
 function qrSvg(text){try{const q=qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag({cellSize:6,margin:2,scalable:true})}catch(e){return''}}
 async function sigCall(body){return api('/signup',body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{})}
 async function pollSignups(){
@@ -1029,15 +1029,15 @@ async function sigAction(action){
   render();pollSignups();
 }
 function signupPanelHTML(compact){
-  // In setup, an older sign-up list (from a previous cup) is ignored; opening sign-ups starts a new one.
+  // In setup, an older sign-up list (from a previous tournament) is ignored; opening sign-ups starts a new one.
   const ss=compact||(draft&&sig.session&&sig.session.sid===draft.sid)?sig.session:null,n=ss?sig.entries.length:0;
   if(!canWrite)return compact?'':`<div class="sigpanel"><strong>Let players sign themselves up</strong><span class="muted">Log in as host to open sign-ups. Players add their own names from their phones.</span></div>`;
-  if(!ss||(!ss.open&&compact))return compact?'':`<div class="sigpanel"><div><strong>Let players sign themselves up</strong><div class="muted">Players scan a QR code or go to ${esc(location.host)}/kart/join, type their name, and it shows up in the list below.</div></div>
+  if(!ss||(!ss.open&&compact))return compact?'':`<div class="sigpanel"><div><strong>Let players sign themselves up</strong><div class="muted">Players scan a QR code or go to ${esc(location.host)}/tournament/join, type their name, and it shows up in the list below.</div></div>
     <div class="row">${ss?`<button data-act="sig-reopen">Reopen sign-ups (code ${esc(ss.code)})</button><button class="ghost" data-act="sig-open">Start a new sign-up list</button>`:'<button class="primary" data-act="sig-open">Open sign-ups</button>'}</div></div>`;
   if(!ss.open)return `<div class="sigpanel"><div><strong>Sign-ups are closed</strong> <span class="muted">${n} signed up with code ${esc(ss.code)}.</span></div><div class="row"><button data-act="sig-reopen">Reopen sign-ups</button><button class="ghost" data-act="sig-open">Start a new sign-up list</button></div></div>`;
   const url=joinUrl();
   const qr=`<div class="sigqr">${qrSvg(url)}</div>`;
-  const info=`<div class="siginfo"><div class="muted" style="font-size:13px">Scan, or go to <strong>${esc(location.host)}/kart/join</strong> and enter</div><div class="sigcode">${esc(ss.code)}</div>
+  const info=`<div class="siginfo"><div class="muted" style="font-size:13px">Scan, or go to <strong>${esc(location.host)}/tournament/join</strong> and enter</div><div class="sigcode">${esc(ss.code)}</div>
     <div><strong>${n} signed up</strong>${compact?' · new names join the current round automatically':' · names fill the list below automatically'}</div>
     <div class="row"><button class="small" data-act="sig-copy">Copy link</button><a class="btn small" href="${esc(url)}&amp;display=1" target="_blank" rel="noopener">TV sign-up screen</a><button class="small ghost" data-act="sig-close">Close sign-ups</button></div></div>`;
   if(compact)return `<details class="sigpanel sigbar"${ui.sigOpen?' open':''} id="sigdet"><summary>Sign-ups open · code <span class="mono">${esc(ss.code)}</span> · ${n} signed up</summary><div class="sigbody">${qr}${info}</div></details>`;
@@ -1168,11 +1168,11 @@ document.addEventListener('click',e=>{
     case'pick':{const [r,h]=heatAt(el);
       if(!h.adv.includes(pid)&&h.players.length>1&&h.adv.length+1>=h.players.length){toast('At least one player in each game has to be knocked out.');break}
       const gfBefore=S.gf.length;
-      commit(()=>{const i=h.adv.indexOf(pid);if(i>=0)h.adv.splice(i,1);else h.adv.push(pid);if(h.adv.length)h.n=Math.min(h.adv.length,3);else if(r.final)delete h.n;if(el.dataset.b==='gf')syncGf()});
-      if(el.dataset.b==='gf'&&S.gf.length>gfBefore){ui.sel.gf=null;render();toast(`${P(pid).name} forces a second game. Winner takes the cup.`,true);scrollToFirstGame('gf')}
+      commit(()=>{const i=h.adv.indexOf(pid);if(i>=0)h.adv.splice(i,1);else h.adv.push(pid);if(h.adv.length)h.n=h.adv.length;else if(r.final)delete h.n;if(el.dataset.b==='gf')syncGf()});
+      if(el.dataset.b==='gf'&&S.gf.length>gfBefore){ui.sel.gf=null;render();toast(`${P(pid).name} forces a second game. Winner takes the tournament.`,true);scrollToFirstGame('gf')}
       if(!isFinal(r))scrollToGame(el.dataset.b,+el.dataset.h,true);
-      if(el.dataset.b==='gf'){const c=champ();if(c&&c[0]===pid)toast(`${P(pid).name} wins the cup`,true)}
-      if(el.dataset.b==='main'){const c=champ();if(c&&c[0]===pid)toast(`${P(pid).name} wins the cup`,true);else if(DOUBLE()&&wbChamp()===pid&&isFinal(r))toast(`${P(pid).name} wins the winners final. Everyone else in it drops to the losers bracket.`,true);else if(r.final&&!isFinal(r)&&h.adv.length===2&&h.adv.includes(pid))toast('More than one racer is moving on, so this is now a regular round.',true)}break}
+      if(el.dataset.b==='gf'){const c=champ();if(c&&c[0]===pid)toast(`${P(pid).name} wins the tournament`,true)}
+      if(el.dataset.b==='main'){const c=champ();if(c&&c[0]===pid)toast(`${P(pid).name} wins the tournament`,true);else if(DOUBLE()&&wbChamp()===pid&&isFinal(r))toast(`${P(pid).name} wins the winners final. Everyone else in it drops to the losers bracket.`,true);else if(r.final&&!isFinal(r)&&h.adv.length===2&&h.adv.includes(pid))toast('More than one player is moving on, so this is now a regular round.',true)}break}
     case'reshuffle':{const b=el.dataset.b,arr=BR(b),r=arr[arr.length-1];
       commit(()=>{const nr=makeRound(r.heats.flatMap(h=>h.players),r.adv,r.final,r);if(r.fromMain!==undefined)nr.fromMain=r.fromMain;arr[arr.length-1]=nr},'Games reshuffled');break}
     case'draw':{const r=cur();let pool=nextPool(r).concat(S.late);const fin=pool.length<=finalAt();
@@ -1200,7 +1200,7 @@ document.addEventListener('click',e=>{
     case'takeover':RO=false;clearInterval(pollTimer);undoStack=[];saveLocal();saveState='saved';render();toast('Editing. Changes save to the history.');break;
     case'del':ui.delConfirm=el.dataset.id;render();break;
     case'del-no':ui.delConfirm=null;render();break;
-    case'del-yes':{const id=el.dataset.id;ui.delConfirm=null;api('/'+id,{method:'DELETE'}).then(()=>{LIST=LIST.filter(t=>t.id!==id);updateKnown();if(S.id===id){S=example();RO=false;lsSet(LKEY,null)}render();toast('Cup deleted')}).catch(err=>toast(err.message));break}
+    case'del-yes':{const id=el.dataset.id;ui.delConfirm=null;api('/'+id,{method:'DELETE'}).then(()=>{LIST=LIST.filter(t=>t.id!==id);updateKnown();if(S.id===id){S=example();RO=false;lsSet(LKEY,null)}render();toast('Tournament deleted')}).catch(err=>toast(err.message));break}
     case'sort':ui.sort=el.dataset.k;render();break;
     case'fs':{const d=document.documentElement;try{const p=d.requestFullscreen&&d.requestFullscreen();if(p&&p.catch)p.catch(()=>{})}catch(err){}break}
     case'tvexit':try{document.fullscreenElement&&document.exitFullscreen()}catch(err){}location.hash='#bracket';break;
@@ -1220,7 +1220,7 @@ document.addEventListener('change',e=>{
   const a=el.dataset.act;
   if(a==='hadv'){const [r,h]=heatAt(el),v=+el.value;let out;
     out=commit(()=>{h.n=v;if(resDone(h)){h.adv=[];return autoAdvance(r,h)}if(h.adv.length>v)h.adv=h.adv.slice(0,v)});
-    if(out==='tie')toast('Points are tied for an advancing spot. Tap racers to choose who advances.');}
+    if(out==='tie')toast('Points are tied for an advancing spot. Tap players to choose who advances.');}
   else if(a==='nadv')commit(()=>{S.nextAdv=+el.value});
   else if(a==='lbnadv')commit(()=>{S.lbNextAdv=+el.value});
   else if(a==='nsize')commit(()=>{S.cfg.size=+el.value});
@@ -1250,7 +1250,7 @@ window.addEventListener('hashchange',route);
   await refreshList();
   const live=pickLive();
   if(!canWrite){
-    // Visitors always see the cup that is running, read only.
+    // Visitors always see the tournament that is running, read only.
     if(live)await openSaved(live.id,true);
     else if(ui.watch){ui.waiting=true;draft=null;view='bracket'}
   }else if(S.example&&live)await openSaved(live.id,true);
@@ -1263,6 +1263,6 @@ window.addEventListener('hashchange',route);
 })();
 })();
 </script>
-<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/kart/sw.js',{scope:'/kart/'}).catch(()=>{}));</script>
+<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/tournament/sw.js',{scope:'/tournament/'}).catch(()=>{}));</script>
 </body>
 </html>
