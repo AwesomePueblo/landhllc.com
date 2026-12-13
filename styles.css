@@ -1092,6 +1092,13 @@ footer {
     background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
 }
 
+.album-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
 .album-card:nth-child(3n+2) .album-cover {
     background: linear-gradient(135deg, var(--secondary-color), var(--accent-color));
 }
