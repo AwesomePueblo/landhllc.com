@@ -332,6 +332,28 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
+    // Scroll-reveal for cards/sections (skipped under prefers-reduced-motion
+    // or if IntersectionObserver isn't supported -- content just stays visible)
+    const revealTargets = document.querySelectorAll(
+        '.service-card, .expertise-card, .project-card, .album-card, .about-image, .about-text, .stat'
+    );
+    const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (revealTargets.length && !prefersReducedMotion && 'IntersectionObserver' in window) {
+        revealTargets.forEach(el => el.classList.add('reveal'));
+
+        const revealObserver = new IntersectionObserver((entries, observer) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('is-visible');
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.15, rootMargin: '0px 0px -40px 0px' });
+
+        revealTargets.forEach(el => revealObserver.observe(el));
+    }
+
     // Album collection search (albums.html only)
     const albumSearch = document.querySelector('.album-search');
     const albumCards = document.querySelectorAll('.album-card');
