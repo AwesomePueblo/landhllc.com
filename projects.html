@@ -72,6 +72,7 @@
                         </button>
                         <ul class="dropdown-menu">
                             <li><a href="projects.html#siebel-migration">Enterprise CRM Migration</a></li>
+                            <li><a href="projects.html#ai-reply-pipeline">AI Drafted Email Replies</a></li>
                             <li><a href="projects.html#ai-dev-enablement">AI Dev Enablement Pilot</a></li>
                             <li><a href="projects.html#data-integrity-initiative">Data Integrity Initiative</a></li>
                             <li><a href="projects.html#integration-architecture">Integration Architecture</a></li>
@@ -141,6 +142,90 @@
                     <span class="tech-tag">MuleSoft Integration</span>
                     <span class="tech-tag">Legacy System Modernization</span>
                     <span class="tech-tag">Solution Architecture</span>
+                </div>
+            </div>
+
+            <div class="project-card" id="ai-reply-pipeline">
+                <div class="project-card-header">
+                    <h2>AI Drafted Replies for Inbound Guest Email</h2>
+                    <p class="project-subtitle">Salesforce Case Management &middot; Event-Driven Generative AI Reply Pipeline</p>
+                </div>
+                <p class="project-summary">An event driven pipeline on Salesforce that reads inbound email-to-case messages, retrieves the most relevant knowledge articles, drafts a reply with a generative AI prompt, and only lets a draft go out if it passes a multi-signal confidence gate. It starts in a human-review mode and is promoted to automatic sending only after the results are measured.</p>
+                <ul class="project-bullets">
+                    <li>Screens out automated senders and routes sensitive topics (legal, medical, injury, refund, complaint, privacy, safety) straight to a human before any AI drafting happens.</li>
+                    <li>Retrieves the closest matching knowledge articles via hybrid search, then runs a governed prompt through the platform's trust layer to draft a structured reply with confidence, topic, and language signals.</li>
+                    <li>A four-signal confidence gate &mdash; retrieval score, score gap between top articles, model confidence, and whether every question was answered &mdash; must pass before a draft can send automatically.</li>
+                </ul>
+                <div class="tech-tags">
+                    <span class="tech-tag">Salesforce Architecture</span>
+                    <span class="tech-tag">Apex</span>
+                    <span class="tech-tag">Lightning Web Components</span>
+                    <span class="tech-tag">Prompt Builder</span>
+                    <span class="tech-tag">Data Cloud Retrieval</span>
+                    <span class="tech-tag">Generative AI Guardrails</span>
+                    <span class="tech-tag">Event-Driven Design</span>
+                    <span class="tech-tag">Custom Metadata Configuration</span>
+                </div>
+                <button type="button" class="project-details-toggle" aria-expanded="false" aria-controls="ai-reply-pipeline-details">
+                    <span class="toggle-label">Read the full case study</span>
+                    <i class="fas fa-chevron-down" aria-hidden="true"></i>
+                </button>
+                <div class="project-details" id="ai-reply-pipeline-details" hidden>
+                    <h3>The Problem</h3>
+                    <p>Contact center agents spend a lot of time answering repetitive, well documented questions. The goal was to draft accurate replies from approved knowledge content, without ever risking a wrong or inappropriate automatic response to a customer.</p>
+
+                    <h3>How It Works</h3>
+                    <ol class="project-steps">
+                        <li>A new inbound email on a case starts an asynchronous job.</li>
+                        <li>Automated senders are screened out using standard email headers (auto-submitted, bulk and list precedence, auto-response suppression).</li>
+                        <li>Hard stop terms (for example legal, medical, injury, refund, complaint, privacy, safety) route the case straight to a human, using whole word, case insensitive matching.</li>
+                        <li>A hybrid search over indexed knowledge articles retrieves the closest matches and keeps the best chunk per article.</li>
+                        <li>A governed prompt template, running through the platform's trust layer, writes a structured JSON reply that includes language, spam flag, topic, confidence, whether all questions were answered, and which articles were used.</li>
+                        <li>Model screening rejects spam, non-English email and topics that are not on an approved list.</li>
+                        <li>A confidence gate must pass on four signals: retrieval score, score gap between the top two articles, model confidence, and whether every question in the email was answered.</li>
+                        <li>An optional verifier step can add a final check.</li>
+                        <li>Every run is recorded as an attempt record, including the thresholds used at the time, so later tuning never hides how a past draft was judged.</li>
+                    </ol>
+
+                    <h3>Operating Modes</h3>
+                    <p>Each mailbox is independently configured into one of four modes:</p>
+                    <div class="project-modes">
+                        <div class="project-mode">
+                            <h4>Off</h4>
+                            <p>Not evaluated.</p>
+                        </div>
+                        <div class="project-mode">
+                            <h4>Shadow</h4>
+                            <p>Drafts are written and logged for agents to send, edit or reject. Nothing is sent automatically.</p>
+                        </div>
+                        <div class="project-mode">
+                            <h4>Live</h4>
+                            <p>Drafts that pass the gate are sent automatically, and the case can optionally be closed.</p>
+                        </div>
+                        <div class="project-mode">
+                            <h4>Backtest</h4>
+                            <p>Replays closed historical cases through the pipeline to measure quality without sending or reassigning anything.</p>
+                        </div>
+                    </div>
+
+                    <h3>Safety &amp; Operations Design</h3>
+                    <ul class="project-bullets">
+                        <li>A parking queue holds Live cases while the AI works, and a timed sweeper flow always returns any case still parked to its original queue, even if the feature is switched off, so no case can get stuck.</li>
+                        <li>A global kill switch sits above all per-mailbox settings.</li>
+                        <li>All behavior is configured in custom metadata (settings, mailboxes, prompts, hard stops, allowed topics) with an admin app for editing, so changes need no code deployment.</li>
+                        <li>Agents rate drafts, and the rating feeds a knowledge gap signal that shows where articles are missing or weak.</li>
+                        <li>Work is chunked to stay inside platform callout and queueable limits, with bulk safe handling tested at 200 records.</li>
+                        <li>Built on the org's existing trigger, handler, service and gateway framework, with no database access in the callout or decision layers.</li>
+                        <li>About 70 unit tests that use mocked AI components and make no real callouts.</li>
+                    </ul>
+
+                    <h3>Outcome</h3>
+                    <p>Deployed to a sandbox and running in Shadow mode on one real mailbox, with a staged path from Shadow to Backtest review to Live.</p>
+
+                    <div class="project-cta">
+                        <p>Interested in something like this for your team? I'll map your highest-volume, most repetitive inbound email patterns and build the same staged rollout &mdash; shadow mode first, measured before anything ever sends automatically.</p>
+                        <a href="index.html#contact" class="btn btn-primary">Let's talk</a>
+                    </div>
                 </div>
             </div>
 

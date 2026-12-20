@@ -354,6 +354,23 @@ document.addEventListener('DOMContentLoaded', function() {
         revealTargets.forEach(el => revealObserver.observe(el));
     }
 
+    // Expandable "full case study" sections on project cards
+    document.querySelectorAll('.project-details-toggle').forEach(toggle => {
+        toggle.addEventListener('click', function() {
+            const details = document.getElementById(this.getAttribute('aria-controls'));
+            if (!details) return;
+
+            const willOpen = details.hidden;
+            details.hidden = !willOpen;
+            this.setAttribute('aria-expanded', String(willOpen));
+
+            const label = this.querySelector('.toggle-label');
+            if (label) {
+                label.textContent = willOpen ? 'Show less' : 'Read the full case study';
+            }
+        });
+    });
+
     // Album collection search (albums.html only)
     const albumSearch = document.querySelector('.album-search');
     const albumCards = document.querySelectorAll('.album-card');
