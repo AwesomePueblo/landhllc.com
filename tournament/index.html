@@ -390,7 +390,7 @@ function updateStatus(){
   el.textContent=txt;el.className='savestate '+cls;el.hidden=!txt;
   $('#hostbtn').textContent=canWrite?'Hosting':'Host login';
   $('#undo').hidden=RO;$('#undo').disabled=!undoStack.length;
-  $('#newbtn').hidden=!canWrite&&apiOk!==false&&(RO||ui.waiting);
+  $('#newbtn').hidden=false;
 }
 // The in-progress tournament viewers should see: the most recently updated one. Someone coming
 // from the sign-up page only follows a tournament started after sign-ups opened.
@@ -997,10 +997,12 @@ function hostPanelHTML(){
       <p class="muted" style="margin:0;font-size:14px">Taking over makes that device view only. Use this if the host phone died or you are handing off.</p>
       <div class="row"><button class="primary" data-act="takeover-host">Take over hosting</button><button class="ghost" data-act="host">Cancel</button></div></section>`}
   const unset=keyConfigured===false?'<p style="margin:0;color:var(--accent);font-weight:600;font-size:14px">Saving is not set up on the site yet. A host passcode has to be added in the site settings first.</p>':'';
-  return `<section class="panel hostpanel"><h3>Host login</h3>
+  const why=ui.wantNew?`<p style="margin:0;font-size:14px"><strong>This device isn't the host right now.</strong> Log in to start a tournament that saves to History and that others can watch.</p>`:'';
+  const local=ui.wantNew?`<button class="small ghost" data-act="new-local" style="align-self:flex-start">Start one on this device only (not saved)</button>`:'';
+  return `<section class="panel hostpanel"><h3>Host login</h3>${why}
     <p class="muted" style="margin:0;font-size:14px">Enter the host passcode to run tournaments and save them. Only one device can host at a time. Everyone else can watch the live tournament, the history and the leaderboard without it.</p>${unset}
     <form class="row" id="hostform"><input id="hostkey" type="password" autocomplete="current-password" placeholder="Host passcode" style="flex:1;max-width:240px"><input id="hostdev" value="${esc(guessDevice())}" maxlength="60" aria-label="Name for this device" title="Name for this device" style="max-width:160px"><button class="primary" type="submit">Log in</button><button class="ghost" type="button" data-act="host">Cancel</button></form>
-    ${ui.hostMsg?`<p style="margin:0;color:var(--accent);font-size:14px">${esc(ui.hostMsg)}</p>`:''}</section>`;
+    ${ui.hostMsg?`<p style="margin:0;color:var(--accent);font-size:14px">${esc(ui.hostMsg)}</p>`:''}${local}</section>`;
 }
 async function login(key,force){
   hostKey=key;ui.hostMsg='';
@@ -1010,6 +1012,7 @@ async function login(key,force){
     hostToken=b.token;lsSet(HKEY,key);lsSet(TKEY,hostToken);ui.holder=null;ui.hostOpen=false;
     await refreshList();pollSignups();
     toast('This device is now the host. Tournaments will be saved.');
+    if(ui.wantNew){ui.wantNew=false;openSetup();return}
     if(RO&&S.id&&!champ()){RO=false;clearInterval(pollTimer);undoStack=[];saveLocal();saveState='saved'}
     else if(!RO&&!S.example&&S.id)queueRemote();
   }catch(e){
@@ -1017,6 +1020,11 @@ async function login(key,force){
     else{hostKey='';ui.hostMsg=e.status===401?'That passcode is not right.':e.status===503?'Saving is not set up on the site yet.':'Could not reach the server. Try again.'}
   }
   render();
+}
+async function silentClaim(){
+  if(canWrite||!hostKey||keyConfigured===false)return;
+  try{const b=await api('/host',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'claim',device:ui.device||guessDevice()})});
+    hostToken=b.token;lsSet(TKEY,hostToken);await refreshList();pollSignups()}catch(e){}
 }
 async function logout(){
   try{if(hostToken)await api('/host',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'release'})})}catch(e){}
@@ -1235,7 +1243,8 @@ document.addEventListener('click',e=>{
   switch(a){
     case'undo':undo();break;
     case'rsel':{const b=el.dataset.b,i=+el.dataset.i;ui.sel[b]=i===BR(b).length-1?null:i;render();const t=document.getElementById(wrapId(b));if(t&&t.getBoundingClientRect().top<0)t.scrollIntoView({block:'start'});break}
-    case'new':openSetup();break;
+    case'new':if(!canWrite&&apiOk!==false){ui.hostOpen=true;ui.hostMsg='';ui.holder=null;ui.wantNew=true;render();const k=$('#hostkey');if(k)k.focus()}else openSetup();break;
+    case'new-local':ui.hostOpen=false;ui.wantNew=false;openSetup();break;
     case'cancel-setup':view='bracket';draft=null;saveDraft();render();break;
     case'start':start();break;
     case'paste':{const lines=$('#s-paste').value.split(/\r?\n|,/).map(s=>s.trim()).filter(Boolean);if(lines.length<2){toast('Paste at least 2 names');break}draft.names=lines.slice(0,128);draft.count=draft.names.length;saveDraft();render();break}
@@ -1266,7 +1275,7 @@ document.addEventListener('click',e=>{
     case'addback':{let w;commit(()=>{removeFromCurrent(pid);P(pid).out=false;w=seat(pid)});toast(seatMsg(P(pid).name,w),true);break}
     case'add':{const inp=$('#add-name'),name=inp.value.trim();if(!name){inp.focus();break}
       let w;commit(()=>{const p={id:uid(),name,out:false};S.players.push(p);w=seat(p.id)});toast(seatMsg(name,w),true);setTimeout(()=>$('#add-name')&&$('#add-name').focus());break}
-    case'host':ui.hostOpen=!ui.hostOpen;ui.hostMsg='';ui.holder=null;render();if(ui.hostOpen&&$('#hostkey'))$('#hostkey').focus();if(ui.hostOpen&&keyConfigured===null)refreshList();break;
+    case'host':ui.hostOpen=!ui.hostOpen;ui.hostMsg='';ui.holder=null;ui.wantNew=false;render();if(ui.hostOpen&&$('#hostkey'))$('#hostkey').focus();if(ui.hostOpen&&keyConfigured===null)refreshList();break;
     case'logout':logout();break;
     case'sig-open':sigAction('open');break;
     case'sig-close':sigAction('close');break;
@@ -1326,6 +1335,7 @@ window.addEventListener('hashchange',route);
   try{const d=JSON.parse(lsGet(DKEY));if(d&&d.names&&d.cfg){d.cfg=Object.assign(defCfg(),d.cfg);draft=d;if(!location.hash||location.hash==='#bracket')view='setup'}}catch(e){}
   route();
   await refreshList();
+  await silentClaim();
   const live=pickLive();
   if(!canWrite){
     // Visitors always see the tournament that is running, read only.
