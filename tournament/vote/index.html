@@ -109,7 +109,7 @@ function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 // One ballot per phone: a random id this phone keeps.
 let voter=lsGet('tm-voter');
 if(!voter||!/^[a-z0-9]{8,40}$/.test(voter)){voter=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('');lsSet('tm-voter',voter)}
-let doc=null,bad=false,status='',statusOk=false,lastKey='';
+let doc=null,bad=false,pending=false,status='',statusOk=false,lastKey='',joined=false;
 const picksKey=r=>`tm-ballot-${T}-${r}`;
 function loadPicks(r){try{return JSON.parse(lsGet(picksKey(r)))||{}}catch(e){return{}}}
 
@@ -119,12 +119,20 @@ const isFinal=r=>!!(r&&r.final&&r.heats[0]&&target(r,r.heats[0])===1);
 const roundName=(r,i)=>isFinal(r)?'the Final':`Round ${i+1}`;
 const matchName=(r,i)=>isFinal(r)?'Final':`Matchup ${i+1}`;
 
+// Scanning the code joins this tournament's voting crew, even before the host starts it.
+async function joinCrew(){
+  if(joined||lsGet('tm-crew-'+T)){joined=true;return}
+  try{const res=await fetch('/api/kart/crew',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({t:T,voter})});
+    if(res.ok){joined=true;lsSet('tm-crew-'+T,'1')}else if(res.status===400){bad=true}}catch(e){}
+}
 async function load(){
-  if(!T){bad=true;render();return}
+  if(!/^[a-z0-9-]{4,60}$/.test(T)){bad=true;render();return}
+  await joinCrew();
   try{
     const res=await fetch('/api/kart/'+encodeURIComponent(T),{cache:'no-store'});
-    if(!res.ok){bad=true;render();return}
-    const b=await res.json();doc=b.tournament||null;bad=!doc||!doc.cfg||doc.cfg.mode!=='vote';
+    if(res.status===410){doc=null;pending=true;render();return}   // not started yet
+    if(!res.ok){render();return}
+    const b=await res.json();doc=b.tournament||null;pending=false;bad=bad||!doc||!doc.cfg||doc.cfg.mode!=='vote';
   }catch(e){}
   render();
 }
@@ -143,7 +151,7 @@ async function vote(ri,hi,pid){
 function render(){
   const app=$('#app');
   if(bad){app.innerHTML=`<h1>Cast your <span>vote</span></h1><div class="card" style="margin-top:22px"><p style="margin:0">This voting link isn't working. Ask the host to show the QR code again.</p></div>`;return}
-  if(!doc){return}
+  if(!doc){if(pending)app.innerHTML=`<h1>You're in the <span>voting crew</span></h1><div class="card" style="margin-top:22px"><p style="margin:0"><strong>The host hasn't started yet.</strong> Keep this page open: your ballot shows up here by itself each time the host opens voting.</p></div>`;return}
   const ri=doc.rounds.length-1,r=doc.rounds[ri];
   const head=`<h1>${esc(doc.name)}</h1>`;
   if(doc.status==='done'&&doc.champion){
@@ -164,7 +172,7 @@ function render(){
     app.innerHTML=`${head}<p class="sub">Voting for ${roundName(r,ri)} is closed. Here's how it went. The next round's ballot shows up here when the host opens it.</p><div class="list">${cards}</div>`;
     return;
   }
-  app.innerHTML=`${head}<div class="card" style="margin-top:22px"><p style="margin:0"><strong>Hang tight.</strong> Voting for ${roundName(r,ri)} hasn't opened yet. This page updates by itself, so you can leave it open.</p></div>`;
+  app.innerHTML=`${head}<div class="card" style="margin-top:22px"><p style="margin:0"><strong>You're in the voting crew.</strong> Voting for ${roundName(r,ri)} hasn't opened yet. Keep this page open: your ballot shows up here by itself.</p></div>`;
 }
 document.addEventListener('click',e=>{const b=e.target.closest('button.opt');if(b)vote(+b.dataset.r,+b.dataset.h,b.dataset.p)});
 load();setInterval(()=>{if(!document.hidden)load()},4000);

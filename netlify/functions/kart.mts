@@ -11,6 +11,8 @@
 // POST   /api/kart/join   add yourself: { code, name } (anyone with the code)
 // POST   /api/kart/vote   cast or change a ballot in a voting tournament: { t, r, voter, picks }
 // GET    /api/kart/votes?t=ID&r=N   vote counts (the host while voting is open; anyone after)
+// POST   /api/kart/crew   join a voting tournament's crew: { t, voter } (works before it starts)
+// GET    /api/kart/crew?t=ID   how many are in the crew
 //
 // Only one device can host at a time. A device becomes host by sending the
 // passcode (x-kart-key, must match the KART_ADMIN_KEY environment variable)
@@ -179,6 +181,32 @@ async function tally(s: ReturnType<typeof store>, t: string, r: number) {
   return { voters, counts };
 }
 
+// The voting crew: everyone who scanned the tournament's QR code. They can join before the
+// host starts (the setup screen shows the code), so the tournament may not exist yet.
+const crewPrefix = (t: string) => `c/${t}/`;
+async function crewCount(s: ReturnType<typeof store>, t: string) {
+  const { blobs } = await s.list({ prefix: crewPrefix(t) });
+  return blobs.length;
+}
+async function crewRoute(req: Request, s: ReturnType<typeof store>) {
+  const url = new URL(req.url);
+  if (req.method === "GET") {
+    const t = String(url.searchParams.get("t") || "");
+    if (!ID_RE.test(t)) return json({ error: "Not found" }, 400);
+    return json({ crew: await crewCount(s, t) });
+  }
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  let body: any = {};
+  try { body = await req.json(); } catch { /* empty body */ }
+  const t = String(body.t || ""), voter = String(body.voter || "");
+  if (!ID_RE.test(t) || !VOTER_RE.test(voter)) return json({ error: "This voting link is not valid." }, 400);
+  const doc = (await s.get(PREFIX + t, { type: "json" })) as any;
+  if (doc && (!doc.cfg || doc.cfg.mode !== "vote")) return json({ error: "This voting link is not valid." }, 400);
+  if ((await crewCount(s, t)) >= 500) return json({ error: "This voting crew is full." }, 409);
+  await s.setJSON(crewPrefix(t) + voter, { at: Date.now() }, { onlyIfNew: true });
+  return json({ ok: true, crew: await crewCount(s, t) });
+}
+
 async function voteRoute(req: Request, s: ReturnType<typeof store>) {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
   let body: any = {};
@@ -196,6 +224,7 @@ async function voteRoute(req: Request, s: ReturnType<typeof store>) {
   }
   if (!Object.keys(picks).length) return json({ error: "Pick at least one." }, 400);
   await s.setJSON(ballotPrefix(t, r) + voter, { picks, at: Date.now() });
+  await s.setJSON(crewPrefix(t) + voter, { at: Date.now() }, { onlyIfNew: true });
   return json({ ok: true, picks });
 }
 
@@ -214,8 +243,9 @@ async function votesRoute(req: Request, s: ReturnType<typeof store>) {
     const lock = (await s.get(LOCK_KEY, { type: "json" })) as Lock | null;
     isHost = holdsLock(lock, req);
   }
-  if (round.voting === "open" && !isHost) return json({ voters, voting: round.voting });
-  return json({ voters, counts, voting: round.voting || null });
+  const crew = await crewCount(s, t);
+  if (round.voting === "open" && !isHost) return json({ voters, crew, voting: round.voting });
+  return json({ voters, crew, counts, voting: round.voting || null });
 }
 
 async function hostRoute(req: Request, s: ReturnType<typeof store>) {
@@ -263,6 +293,7 @@ export default async (req: Request, context: Context) => {
   if (id === "join") return joinRoute(req, s);
   if (id === "vote") return voteRoute(req, s);
   if (id === "votes") return votesRoute(req, s);
+  if (id === "crew") return crewRoute(req, s);
 
   if (req.method === "GET") {
     const auth = keyStatus(req);
