@@ -147,6 +147,12 @@ function render(){
   const name=me?me.name:st.joinedName,dot=me?`<i class="dot" style="background:${esc(me.color)};display:inline-block;vertical-align:-2px;margin-right:6px"></i>`:'';
   const errLine=err?`<p class="err">${esc(err)}</p>`:'';
   if(st.state==='lobby'){app.innerHTML=`<section class="panel"><p class="big">You're in!</p><p style="font-size:20px;margin:0 0 8px">${dot}<b>${esc(name)}</b></p><p class="muted">Watch the big screen. The questions show up here when the game starts.</p><div class="row"><button class="ghost" data-act="rename">Change my name</button><button class="ghost" data-act="home">Back to main screen</button></div></section>${errLine}`;return}
+  if(st.state==='reading'){
+    const q=st.question;
+    app.innerHTML=`<div class="top"><span class="badge">${q.pts} pts</span><span>Question ${st.qi+1} of ${st.total}</span></div>
+      <p class="qtext">${esc(q.q)}</p><section class="panel"><p style="margin:0;font-size:18px"><b>Listen to the host.</b> The answers pop up here as soon as they're done reading, so get ready to tap!</p></section>${errLine}`;
+    return;
+  }
   if(st.state==='question'){
     const q=st.question,left=Math.max(0,st.secs-(performance.now()-shownAt)/1000),mine=picked!=null?picked:st.mine;
     app.innerHTML=`<div class="top"><span class="badge">${q.pts} pts</span><span>Question ${st.qi+1} of ${st.total}</span><b><span id="secs">${Math.ceil(left)}</span>s</b></div>
