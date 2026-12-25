@@ -275,6 +275,7 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:10
     <div class="actions">
       <span id="savestate" class="savestate" role="status"></span>
       <button id="hostbtn" data-act="host" class="ghost small">Host login</button>
+      <button id="voicebtn" data-act="voice" class="ghost small" aria-pressed="false">Voice off</button>
       <button id="undo" data-act="undo" class="ghost">Undo</button>
       <button id="newbtn" data-act="new" class="primary">New tournament</button>
     </div>
@@ -324,7 +325,7 @@ let LIST=null, listLoading=false;
 let saveState='idle', saveTimer=null, pollTimer=null, toastTimer=null, wakeLock=null, beatTimer=null;
 const ui={tapMode:'vote',sel:{main:null,lb:null,gf:null},hostOpen:false,hostMsg:'',holder:null,delConfirm:null,sort:'rank',res:{},setOpen:false};
 
-function defCfg(){return{mode:'play',size:4,adv:2,avg:2,races:4,points:DEF_POINTS.slice(),lb:'off',gf:'reset',noRematch:true}}
+function defCfg(){return{mode:'play',announcer:'browser',size:4,adv:2,avg:2,races:4,points:DEF_POINTS.slice(),lb:'off',gf:'reset',noRematch:true}}
 function normalize(d){
   d.cfg=Object.assign(defCfg(),d.cfg||{});
   if(!SIZES.includes(d.cfg.size))d.cfg.size=4;
@@ -396,6 +397,7 @@ function updateStatus(){
   if(saveState==='error'||saveState==='auth')cls='bad';
   el.textContent=txt;el.className='savestate '+cls;el.hidden=!txt;
   $('#hostbtn').textContent=canWrite?'Hosting':'Host login';
+  const vb=$('#voicebtn');if(vb){vb.textContent=voiceOn?'Voice on':'Voice off';vb.setAttribute('aria-pressed',String(voiceOn))}
   $('#undo').hidden=RO;$('#undo').disabled=!undoStack.length;
   $('#newbtn').hidden=false;
 }
@@ -580,6 +582,7 @@ function optionFields(px,c,withShape){
       <label class="f" for="${px}-avg">Average advancing per ${vote?'matchup':'game'}<select id="${px}-avg" data-k="avg">${opt(AVGS,c.avg)}</select></label>`:''}
       ${vote?'':`<label class="f" for="${px}-elim">Elimination<select id="${px}-elim" data-k="elim">${opt(['single','double'],c.lb==='second'?'double':'single',{single:'Single elimination',double:'Double elimination'})}</select></label>
       ${c.lb==='second'?`<label class="f" for="${px}-gf">Grand final<select id="${px}-gf" data-k="gf">${opt(['reset','one'],c.gf==='one'?'one':'reset',{reset:'Unbeaten player must lose twice',one:'One game decides it'})}</select></label>`:`<label class="f" for="${px}-consol">Losers bracket<span class="checkrow"><input type="checkbox" id="${px}-consol" data-k="consol"${c.lb==='consolation'?' checked':''}>Consolation bracket (never rejoins)</span></label>`}`}
+      <label class="f" for="${px}-announcer">Announcer voice<select id="${px}-announcer" data-k="announcer">${opt(['browser','movie'],c.announcer==='movie'?'movie':'browser',{browser:'Built-in voice (free)',movie:'Movie trailer voice (ElevenLabs)'})}</select></label>
       <label class="f" for="${px}-norematch">Rematches<span class="checkrow"><input type="checkbox" id="${px}-norematch" data-k="noRematch"${c.noRematch?' checked':''}>Avoid repeat matchups</span></label>
 `;
 }
@@ -934,7 +937,7 @@ function settingsHTML(){
 
 /* ---------- TV ---------- */
 function tvHTML(){
-  const bar=(title,sub)=>`<div class="tvbar"><div><div class="tvname">${esc(title)}</div><div class="tvsub">${sub}</div></div><div class="row"><button data-act="fs">Full screen</button><button data-act="tvexit">Exit TV mode</button></div></div>`;
+  const bar=(title,sub)=>`<div class="tvbar"><div><div class="tvname">${esc(title)}</div><div class="tvsub">${sub}</div></div><div class="row"><button data-act="voice" aria-pressed="${voiceOn}">${voiceOn?'Voice on':'Voice off'}</button><button data-act="fs">Full screen</button><button data-act="tvexit">Exit TV mode</button></div></div>`;
   if(S.example&&!S.id)return bar('Tournament Maker','Waiting for a tournament to start')+`<div class="empty">No tournament is running right now. This screen switches to the next tournament as soon as the host starts one.</div>`;
   const c=champ(),st=S.cfg.lb!=='off'?lbState():null;
   if(c){
@@ -1262,6 +1265,86 @@ document.addEventListener('pointerup',()=>{
 });
 document.addEventListener('pointercancel',endDrag);
 
+/* ---------- Voice announcements ---------- */
+// Each device chooses whether it speaks (Voice on/off). The tournament chooses the voice: the
+// browser's built-in speech, or a movie-trailer voice made once by the host's device through
+// ElevenLabs and saved on the server, so every device plays the same clip.
+let voiceOn=lsGet('tm-voice')==='1';
+const ann={id:null,seen:{},pending:[],timer:null};
+const audioEl=new Audio();audioEl.preload='auto';
+const SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+const joinNames=a=>a.length<2?a.join(''):a.length===2?`${a[0]} and ${a[1]}`:`${a.slice(0,-1).join(', ')}, and ${a[a.length-1]}`;
+function announceState(){
+  const st={};
+  [['main',S.rounds],['lb',S.lb||[]],['gf',S.gf||[]]].forEach(([b,arr])=>arr.forEach((r,ri)=>r.heats.forEach((h,hi)=>{
+    const need=isFinal(r)?1:target(r,h);
+    if(h.adv.length>=need&&h.adv.length)st[`${b}:${ri}:${hi}`]={b,r,ri,hi,adv:h.adv.slice()};
+  })));
+  return st;
+}
+function checkAnnounce(){
+  if(!S||S.example||!S.id)return;
+  const st=announceState(),c=champ(),sig=k=>st[k]?st[k].adv.join(','):'';
+  const champKey=c?c[0]:'';
+  if(ann.id!==S.id){ann.id=S.id;ann.seen={};Object.keys(st).forEach(k=>ann.seen[k]=sig(k));ann.champ=champKey;return}
+  const wantMovie=S.cfg.announcer==='movie'&&canWrite&&!RO;
+  if(!voiceOn&&!wantMovie){Object.keys(ann.seen).forEach(k=>{if(!st[k])delete ann.seen[k]});Object.keys(st).forEach(k=>ann.seen[k]=sig(k));ann.champ=champKey;return}
+  let fresh=[];
+  Object.keys(st).forEach(k=>{if(ann.seen[k]!==sig(k)){ann.seen[k]=sig(k);fresh.push(st[k])}});
+  Object.keys(ann.seen).forEach(k=>{if(!st[k])delete ann.seen[k]});
+  if(champKey&&ann.champ!==champKey){ann.champ=champKey;ann.pending=[{champ:champKey}];fresh=[]}
+  else if(!champKey)ann.champ='';
+  if(!fresh.length&&!ann.pending.length)return;
+  if(!(ann.pending[0]&&ann.pending[0].champ))ann.pending.push(...fresh);
+  clearTimeout(ann.timer);ann.timer=setTimeout(flushAnnounce,1500);
+}
+function announcementText(events,movie){
+  const ch=events.find(e=>e.champ);
+  if(ch){const n=P(ch.champ).name;return movie?`In a world where only one could rise... ${n}... is your champion!`:`${n} wins the tournament!`}
+  const parts=events.map(e=>{const names=joinNames(e.adv.map(id=>P(id).name)),label=heatLabel(e.r,e.hi,e.b),fin=isFinal(e.r);
+    return fin?`${label}: ${names} wins`:`${label}: ${names} ${e.adv.length>1?'move':'moves'} on`});
+  if(movie)return events.length>1?`The results are in. ${parts.join('. ')}!`:`${parts[0].replace(': ','... ')}!`;
+  return parts.join('. ')+'.';
+}
+async function sha256Hex(t){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return Array.from(new Uint8Array(d),b=>b.toString(16).padStart(2,'0')).join('')}
+function speakBuiltIn(text){
+  if(!voiceOn||!window.speechSynthesis)return;
+  try{const u=new SpeechSynthesisUtterance(text);u.rate=0.95;u.pitch=0.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}
+}
+async function playClip(h,tries){
+  for(let i=0;i<tries;i++){
+    try{const res=await fetch(`/api/kart/speak?h=${h}`,{cache:'no-store'});
+      if(res.ok&&res.status===200&&(res.headers.get('content-type')||'').includes('audio')){
+        audioEl.src=`/api/kart/speak?h=${h}`;await audioEl.play();return true}}catch(e){}
+    await new Promise(r=>setTimeout(r,1000));
+  }
+  return false;
+}
+async function flushAnnounce(){
+  const events=ann.pending.splice(0);if(!events.length)return;
+  const movie=S.cfg.announcer==='movie';
+  const text=announcementText(events,movie);
+  if(!movie){speakBuiltIn(text);return}
+  const h=await sha256Hex(text);
+  if(canWrite&&!RO){
+    // The host's device makes the clip (even with its own voice off) so other devices can play it.
+    try{await api('/speak',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text})})}
+    catch(e){if(voiceOn){if(!ui.voiceWarned){ui.voiceWarned=true;toast(e.message+' Using the built-in voice.')}speakBuiltIn(text)}return}
+  }
+  if(!voiceOn)return;
+  if(!(await playClip(h,canWrite?1:8)))speakBuiltIn(text);
+}
+function toggleVoice(){
+  voiceOn=!voiceOn;lsSet('tm-voice',voiceOn?'1':'0');
+  if(voiceOn){
+    // Phones only allow sound after a tap: unlock audio and speech now, while this tap counts.
+    try{audioEl.src=SILENT;audioEl.play().catch(()=>{})}catch(e){}
+    speakBuiltIn('Announcements on.');
+    if(S&&S.id){ann.id=null;checkAnnounce()}
+  }else{try{speechSynthesis.cancel();audioEl.pause()}catch(e){}}
+  render();toast(voiceOn?'Voice announcements on for this device':'Voice announcements off');
+}
+
 function render(){
   const tab=view==='setup'?'bracket':view;
   document.body.classList.toggle('tv',view==='tv');
@@ -1276,6 +1359,7 @@ function render(){
   const sgd=$('#sigdet');if(sgd)sgd.addEventListener('toggle',()=>ui.sigOpen=sgd.open);
   if(aeId){const n=document.getElementById(aeId);if(n&&n!==document.activeElement){n.focus({preventScroll:true});if(aeSel&&n.setSelectionRange)try{n.setSelectionRange(aeSel[0],aeSel[1])}catch(e){}}}
   updateStatus();
+  checkAnnounce();
 }
 function route(){
   const h=location.hash.replace('#','');
@@ -1317,6 +1401,7 @@ document.addEventListener('click',e=>{
     case'vote-close':closeVoting();break;
     case'vote-reopen':{const r=cur();if(!r)break;commit(()=>{r.voting='open'},'Voting reopened');break}
     case'crew-copy':{const u=voteUrlFor(draft.tid);try{navigator.clipboard.writeText(u).then(()=>toast('Link copied'),()=>toast(u))}catch(err){toast(u)}break}
+    case'voice':toggleVoice();break;
     case'tapmode':ui.tapMode=el.dataset.m==='override'?'override':'vote';render();break;
     case'vote-copy':{const u=voteUrl();try{navigator.clipboard.writeText(u).then(()=>toast('Link copied'),()=>toast(u))}catch(err){toast(u)}break}
     case'gfdraw':{const wb=wbChamp(),lbc=lbState().champ;if(!wb||!lbc)break;
