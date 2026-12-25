@@ -390,7 +390,7 @@ function updateStatus(){
   el.textContent=txt;el.className='savestate '+cls;el.hidden=!txt;
   $('#hostbtn').textContent=canWrite?'Hosting':'Host login';
   $('#undo').hidden=RO;$('#undo').disabled=!undoStack.length;
-  $('#newbtn').hidden=!canWrite&&apiOk!==false&&(RO||ui.waiting);
+  $('#newbtn').hidden=false;
 }
 // The in-progress tournament viewers should see: the most recently updated one. Someone coming
 // from the sign-up page only follows a tournament started after sign-ups opened.
@@ -557,9 +557,10 @@ function lbState(){
 /* ---------- Setup ---------- */
 // Default tournament name with the date and time it was set up, e.g. "Tournament Nov 16, 2026, 9:46 PM".
 function defaultName(){return 'Tournament '+fmtDate(today())+', '+new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}
+const newTid=()=>today()+'-'+uid().slice(0,5);
 function openSetup(){
   // A new tournament starts from a blank slate: no players, default settings, and its own sign-up list.
-  draft={name:defaultName(),date:today(),count:8,names:Array(8).fill(''),cfg:defCfg(),sid:null};
+  draft={name:defaultName(),date:today(),count:8,names:Array(8).fill(''),cfg:defCfg(),sid:null,tid:newTid()};
   view='setup';saveDraft();if(location.hash!=='#bracket')history.replaceState(null,'','#bracket');render();
 }
 function opt(arr,v,labels){return arr.map(x=>`<option value="${x}"${String(x)===String(v)?' selected':''}>${labels?esc(labels[x]):x}</option>`).join('')}
@@ -615,7 +616,7 @@ function setupHTML(){
       <label class="f" for="s-count">How many ${c.mode==='vote'?'contenders':'players'}<input id="s-count" type="number" min="2" max="128" value="${d.count}"></label>
       ${optionFields('s',c,true)}
     </div>
-    ${c.mode==='vote'?'':signupPanelHTML(false)}
+    ${c.mode==='vote'?crewPanelHTML():signupPanelHTML(false)}
     <div class="plan">${plan}</div>
     <p class="muted" style="margin:0;font-size:13px">Use the same spelling for a person every time so the leaderboard links their results. Past names are suggested as you type.</p>
     <div class="names">${names}</div>
@@ -638,7 +639,7 @@ function start(){
   const d=draft;const seen={};
   undoStack=[];RO=false;clearInterval(pollTimer);
   const doc=blankDoc();
-  doc.id=(d.date||today())+'-'+uid().slice(0,5);
+  doc.id=d.tid||newTid();
   doc.name=(d.name||'').trim()||defaultName();
   doc.date=d.date||today();
   doc.cfg=d.cfg;doc.nextAdv=d.cfg.adv;doc.lbNextAdv=d.cfg.adv;
@@ -790,23 +791,52 @@ function voteCounts(r,ri,hi){
   if(r.voting==='open'&&ui.tally&&ui.tally.id===S.id&&ui.tally.r===ri&&ui.tally.counts)return ui.tally.counts[hi]||{};
   return null;
 }
-const voteUrl=()=>`${location.origin}/tournament/vote/?t=${encodeURIComponent(S.id)}`;
+const voteUrlFor=t=>`${location.origin}/tournament/vote/?t=${encodeURIComponent(t)}`;
+const voteUrl=()=>voteUrlFor(S.id);
+const crewFor=t=>ui.crew&&ui.crew.t===t?ui.crew.count:null;
+const crewText=t=>{const n=crewFor(t);return n==null?'':`${n} in the voting crew`};
+// Setup: the voting QR shows as soon as Audience votes is picked, so people can join while the
+// host is still entering contenders.
+function crewPanelHTML(){
+  if(!draft||!draft.tid)return'';
+  if(!canWrite)return `<div class="sigpanel"><div><strong>Voting crew</strong><div class="muted">Log in as host to show the voting QR code. Voting needs a saved tournament.</div></div></div>`;
+  const url=voteUrlFor(draft.tid);
+  return `<div class="sigpanel"><div class="sigbody"><div class="sigqr">${qrSvg(url)}</div><div class="siginfo">
+    <div><strong>Voting crew</strong>${crewFor(draft.tid)!=null?` · ${crewText(draft.tid)}`:''}</div>
+    <div class="muted" style="font-size:13px">Have everyone scan this now. Their ballot shows up on their phone each time you open voting.</div>
+    <div class="row"><button class="small" data-act="crew-copy">Copy link</button></div></div></div></div>`;
+}
 function voteBoxHTML(r,ri,live){
   const voters=ui.tally&&ui.tally.id===S.id&&ui.tally.r===ri?ui.tally.voters:null;
+  const crew=crewText(S.id);
   if(r.voting==='open'){
     const qr=`<div class="sigqr">${qrSvg(voteUrl())}</div>`;
-    const info=`<div class="siginfo"><div><strong>Voting is open</strong>${voters!=null?` · ${voters} voter${voters===1?'':'s'} so far`:''}</div>
+    const info=`<div class="siginfo"><div><strong>Voting is open</strong>${voters!=null?` · ${voters} voted so far`:''}${crew?` · ${crew}`:''}</div>
       <div class="muted" style="font-size:13px">Scan to vote, or copy the link and share it.</div>
       <div class="row">${live?'<button class="primary small" data-act="vote-close">Close voting</button>':''}<button class="small" data-act="vote-copy">Copy link</button><a class="btn small" href="${esc(voteUrl())}" target="_blank" rel="noopener">Open ballot</a></div></div>`;
     return `<div class="sigpanel votebox"><div class="sigbody">${qr}${info}</div></div>`;
   }
-  if(r.voting==='closed')return `<div class="sigpanel votebox"><div><strong>Voting closed</strong>${voters!=null?` · ${voters} voter${voters===1?'':'s'}`:''}</div>${live?'<button class="small ghost" data-act="vote-reopen">Reopen voting</button>':''}</div>`;
-  if(!live)return `<div class="sigpanel votebox"><div class="muted">Waiting for the host to open voting for this round.</div></div>`;
+  if(r.voting==='closed')return `<div class="sigpanel votebox"><div><strong>Voting closed</strong>${voters!=null?` · ${voters} voted`:''}${crew?` · ${crew}`:''}</div>${live?'<button class="small ghost" data-act="vote-reopen">Reopen voting</button>':''}</div>`;
+  if(!live)return `<div class="sigpanel votebox"><div class="sigbody"><div class="sigqr">${qrSvg(voteUrl())}</div><div class="siginfo"><strong>Join the voting crew</strong><div class="muted">Scan to get a ballot. Voting for this round hasn't opened yet.</div></div></div></div>`;
   if(S.example||!S.id||!canWrite)return `<div class="sigpanel votebox"><div><strong>Audience voting</strong><div class="muted">Log in as host and start a saved tournament to open voting.</div></div></div>`;
-  return `<div class="sigpanel votebox"><div><strong>Audience voting</strong><div class="muted">Everyone picks a favorite in each matchup from their own phone. Counts stay hidden from voters until you close voting.</div></div><button class="primary" data-act="vote-open">Open voting</button></div>`;
+  return `<div class="sigpanel votebox"><div class="sigbody"><div class="sigqr">${qrSvg(voteUrl())}</div><div class="siginfo">
+    <div><strong>Voting crew</strong>${crew?` · ${crew}`:''}</div>
+    <div class="muted" style="font-size:13px">Latecomers can still scan to join. When you open voting, everyone picks a favorite in each matchup; counts stay hidden from voters until you close it.</div>
+    <div class="row"><button class="primary" data-act="vote-open">Open voting</button><button class="small" data-act="vote-copy">Copy link</button></div></div></div></div>`;
 }
-// Host: refresh the live tally every 3 seconds while a round's voting is open.
+// Host: refresh the crew count (setup or a live voting tournament) and, while a round's voting
+// is open, the live tally, every 3 seconds.
+async function crewTick(){
+  if(!canWrite||document.hidden)return;
+  let t=null;
+  if(view==='setup'&&draft&&draft.cfg&&draft.cfg.mode==='vote')t=draft.tid;
+  else if(S&&VOTE()&&!RO&&S.id&&!champ()&&(view==='bracket'||view==='tv'))t=S.id;
+  if(!t)return;
+  try{const b=await api(`/crew?t=${encodeURIComponent(t)}`);
+    if(!ui.crew||ui.crew.t!==t||ui.crew.count!==b.crew){ui.crew={t,count:b.crew};render()}}catch(e){}
+}
 async function voteTick(){
+  await crewTick();
   if(!S||!VOTE()||RO||!canWrite||!S.id||document.hidden)return;
   const r=cur(),ri=S.rounds.length-1;if(!r||r.voting!=='open')return;
   try{const b=await api(`/votes?t=${encodeURIComponent(S.id)}&r=${ri}`);
@@ -893,7 +923,7 @@ function tvHTML(){
   if(DOUBLE()&&S.gf.length){const g=S.gf[S.gf.length-1];return bar(S.name,`${esc(fmtDate(S.date))} · ${finalName('gf',g)}`)+`<div class="tvgrid">${tvHeat('gf',g,g.heats[0],0)}</div>`}
   const r=cur(),ri=S.rounds.length-1;
   let h=bar(S.name,`${esc(fmtDate(S.date))} · ${roundTitle('main',r,ri)}`);
-  if(VOTE()&&r.voting==='open')h+=`<div class="tvvote"><div class="qr">${qrSvg(voteUrl())}</div><div><div class="tvname">Vote now</div><div class="tvsub">Scan with your phone camera to pick your favorites.</div></div></div>`;
+  if(VOTE())h+=`<div class="tvvote"><div class="qr">${qrSvg(voteUrl())}</div><div><div class="tvname">${r.voting==='open'?'Vote now':'Join the voting crew'}</div><div class="tvsub">${r.voting==='open'?'Scan with your phone camera to pick your favorites.':'Scan with your phone camera. Your ballot shows up when voting opens.'}${crewText(S.id)?` · ${crewText(S.id)}`:''}</div></div></div>`;
   h+=`<div class="tvgrid">${r.heats.map((x,i)=>tvHeat('main',r,x,i)).join('')}</div>`;
   const l=curOf('lb');
   if(st&&l&&!(isFinal(l)&&l.heats[0].adv.length===1)){
@@ -997,10 +1027,12 @@ function hostPanelHTML(){
       <p class="muted" style="margin:0;font-size:14px">Taking over makes that device view only. Use this if the host phone died or you are handing off.</p>
       <div class="row"><button class="primary" data-act="takeover-host">Take over hosting</button><button class="ghost" data-act="host">Cancel</button></div></section>`}
   const unset=keyConfigured===false?'<p style="margin:0;color:var(--accent);font-weight:600;font-size:14px">Saving is not set up on the site yet. A host passcode has to be added in the site settings first.</p>':'';
-  return `<section class="panel hostpanel"><h3>Host login</h3>
+  const why=ui.wantNew?`<p style="margin:0;font-size:14px"><strong>This device isn't the host right now.</strong> Log in to start a tournament that saves to History and that others can watch.</p>`:'';
+  const local=ui.wantNew?`<button class="small ghost" data-act="new-local" style="align-self:flex-start">Start one on this device only (not saved)</button>`:'';
+  return `<section class="panel hostpanel"><h3>Host login</h3>${why}
     <p class="muted" style="margin:0;font-size:14px">Enter the host passcode to run tournaments and save them. Only one device can host at a time. Everyone else can watch the live tournament, the history and the leaderboard without it.</p>${unset}
     <form class="row" id="hostform"><input id="hostkey" type="password" autocomplete="current-password" placeholder="Host passcode" style="flex:1;max-width:240px"><input id="hostdev" value="${esc(guessDevice())}" maxlength="60" aria-label="Name for this device" title="Name for this device" style="max-width:160px"><button class="primary" type="submit">Log in</button><button class="ghost" type="button" data-act="host">Cancel</button></form>
-    ${ui.hostMsg?`<p style="margin:0;color:var(--accent);font-size:14px">${esc(ui.hostMsg)}</p>`:''}</section>`;
+    ${ui.hostMsg?`<p style="margin:0;color:var(--accent);font-size:14px">${esc(ui.hostMsg)}</p>`:''}${local}</section>`;
 }
 async function login(key,force){
   hostKey=key;ui.hostMsg='';
@@ -1010,6 +1042,7 @@ async function login(key,force){
     hostToken=b.token;lsSet(HKEY,key);lsSet(TKEY,hostToken);ui.holder=null;ui.hostOpen=false;
     await refreshList();pollSignups();
     toast('This device is now the host. Tournaments will be saved.');
+    if(ui.wantNew){ui.wantNew=false;openSetup();return}
     if(RO&&S.id&&!champ()){RO=false;clearInterval(pollTimer);undoStack=[];saveLocal();saveState='saved'}
     else if(!RO&&!S.example&&S.id)queueRemote();
   }catch(e){
@@ -1017,6 +1050,11 @@ async function login(key,force){
     else{hostKey='';ui.hostMsg=e.status===401?'That passcode is not right.':e.status===503?'Saving is not set up on the site yet.':'Could not reach the server. Try again.'}
   }
   render();
+}
+async function silentClaim(){
+  if(canWrite||!hostKey||keyConfigured===false)return;
+  try{const b=await api('/host',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'claim',device:ui.device||guessDevice()})});
+    hostToken=b.token;lsSet(TKEY,hostToken);await refreshList();pollSignups()}catch(e){}
 }
 async function logout(){
   try{if(hostToken)await api('/host',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'release'})})}catch(e){}
@@ -1235,7 +1273,8 @@ document.addEventListener('click',e=>{
   switch(a){
     case'undo':undo();break;
     case'rsel':{const b=el.dataset.b,i=+el.dataset.i;ui.sel[b]=i===BR(b).length-1?null:i;render();const t=document.getElementById(wrapId(b));if(t&&t.getBoundingClientRect().top<0)t.scrollIntoView({block:'start'});break}
-    case'new':openSetup();break;
+    case'new':if(!canWrite&&apiOk!==false){ui.hostOpen=true;ui.hostMsg='';ui.holder=null;ui.wantNew=true;render();const k=$('#hostkey');if(k)k.focus()}else openSetup();break;
+    case'new-local':ui.hostOpen=false;ui.wantNew=false;openSetup();break;
     case'cancel-setup':view='bracket';draft=null;saveDraft();render();break;
     case'start':start();break;
     case'paste':{const lines=$('#s-paste').value.split(/\r?\n|,/).map(s=>s.trim()).filter(Boolean);if(lines.length<2){toast('Paste at least 2 names');break}draft.names=lines.slice(0,128);draft.count=draft.names.length;saveDraft();render();break}
@@ -1254,6 +1293,7 @@ document.addEventListener('click',e=>{
     case'vote-open':{const r=cur();if(!r||!S.id||!canWrite)break;ui.tally={id:S.id,r:S.rounds.length-1,voters:0,counts:{}};commit(()=>{r.voting='open';r.votingAt=Date.now()},'Voting is open');break}
     case'vote-close':closeVoting();break;
     case'vote-reopen':{const r=cur();if(!r)break;commit(()=>{r.voting='open'},'Voting reopened');break}
+    case'crew-copy':{const u=voteUrlFor(draft.tid);try{navigator.clipboard.writeText(u).then(()=>toast('Link copied'),()=>toast(u))}catch(err){toast(u)}break}
     case'vote-copy':{const u=voteUrl();try{navigator.clipboard.writeText(u).then(()=>toast('Link copied'),()=>toast(u))}catch(err){toast(u)}break}
     case'gfdraw':{const wb=wbChamp(),lbc=lbState().champ;if(!wb||!lbc)break;
       ui.sel.gf=null;commit(()=>{S.gf=[gfRound(wb,lbc,1)]},'Grand final drawn');scrollToFirstGame('gf');break}
@@ -1266,7 +1306,7 @@ document.addEventListener('click',e=>{
     case'addback':{let w;commit(()=>{removeFromCurrent(pid);P(pid).out=false;w=seat(pid)});toast(seatMsg(P(pid).name,w),true);break}
     case'add':{const inp=$('#add-name'),name=inp.value.trim();if(!name){inp.focus();break}
       let w;commit(()=>{const p={id:uid(),name,out:false};S.players.push(p);w=seat(p.id)});toast(seatMsg(name,w),true);setTimeout(()=>$('#add-name')&&$('#add-name').focus());break}
-    case'host':ui.hostOpen=!ui.hostOpen;ui.hostMsg='';ui.holder=null;render();if(ui.hostOpen&&$('#hostkey'))$('#hostkey').focus();if(ui.hostOpen&&keyConfigured===null)refreshList();break;
+    case'host':ui.hostOpen=!ui.hostOpen;ui.hostMsg='';ui.holder=null;ui.wantNew=false;render();if(ui.hostOpen&&$('#hostkey'))$('#hostkey').focus();if(ui.hostOpen&&keyConfigured===null)refreshList();break;
     case'logout':logout();break;
     case'sig-open':sigAction('open');break;
     case'sig-close':sigAction('close');break;
@@ -1323,9 +1363,10 @@ window.addEventListener('hashchange',route);
   try{const raw=lsGet(LKEY);if(raw){const s=JSON.parse(raw);if(s&&s.players&&s.rounds)S=normalize(s)}}catch(e){}
   if(!S)S=example();
   // Pick up a setup form that was in progress (names may have come from sign-ups).
-  try{const d=JSON.parse(lsGet(DKEY));if(d&&d.names&&d.cfg){d.cfg=Object.assign(defCfg(),d.cfg);draft=d;if(!location.hash||location.hash==='#bracket')view='setup'}}catch(e){}
+  try{const d=JSON.parse(lsGet(DKEY));if(d&&d.names&&d.cfg){d.cfg=Object.assign(defCfg(),d.cfg);if(!d.tid)d.tid=newTid();draft=d;if(!location.hash||location.hash==='#bracket')view='setup'}}catch(e){}
   route();
   await refreshList();
+  await silentClaim();
   const live=pickLive();
   if(!canWrite){
     // Visitors always see the tournament that is running, read only.
