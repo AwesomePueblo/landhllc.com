@@ -9,6 +9,8 @@
 // POST   /api/kart/signup open, close or remove a name from sign-ups (host only)
 // GET    /api/kart/join?c=CODE   who has joined (anyone with the code)
 // POST   /api/kart/join   add yourself: { code, name } (anyone with the code)
+// POST   /api/kart/vote   cast or change a ballot in a voting tournament: { t, r, voter, picks }
+// GET    /api/kart/votes?t=ID&r=N   vote counts (the host while voting is open; anyone after)
 //
 // Only one device can host at a time. A device becomes host by sending the
 // passcode (x-kart-key, must match the KART_ADMIN_KEY environment variable)
@@ -156,6 +158,66 @@ async function joinRoute(req: Request, s: ReturnType<typeof store>) {
   return json({ ok: true, name, already: !modified, count: blobs.length + (modified ? 1 : 0) });
 }
 
+// Voting tournaments. The audience votes for a contender in each game of the round the host
+// opened. Each phone has its own ballot blob (keyed by a random voter id it keeps), so many
+// people voting at once never overwrite each other, and a voter can change picks until close.
+const VOTER_RE = /^[a-z0-9]{8,40}$/;
+const ballotPrefix = (t: string, r: number) => `v/${t}/${r}/`;
+
+async function tally(s: ReturnType<typeof store>, t: string, r: number) {
+  const { blobs } = await s.list({ prefix: ballotPrefix(t, r) });
+  const ballots = await Promise.all(blobs.map((b) => s.get(b.key, { type: "json" }) as Promise<any>));
+  const counts: Record<string, Record<string, number>> = {};
+  let voters = 0;
+  for (const b of ballots) {
+    if (!b || !b.picks) continue;
+    voters++;
+    for (const [hi, pid] of Object.entries(b.picks)) {
+      (counts[hi] ||= {})[String(pid)] = ((counts[hi] || {})[String(pid)] || 0) + 1;
+    }
+  }
+  return { voters, counts };
+}
+
+async function voteRoute(req: Request, s: ReturnType<typeof store>) {
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  let body: any = {};
+  try { body = await req.json(); } catch { /* empty body */ }
+  const t = String(body.t || ""), r = Number(body.r), voter = String(body.voter || "");
+  if (!ID_RE.test(t) || !Number.isInteger(r) || r < 0 || !VOTER_RE.test(voter)) return json({ error: "This voting link is not valid." }, 400);
+  const doc = (await s.get(PREFIX + t, { type: "json" })) as any;
+  const round = doc && doc.rounds && doc.rounds[r];
+  if (!doc || !doc.cfg || doc.cfg.mode !== "vote" || !round) return json({ error: "This voting link is not valid." }, 400);
+  if (round.voting !== "open") return json({ error: "Voting for this round is closed.", closed: true }, 409);
+  const picks: Record<string, string> = {};
+  for (const [hi, pid] of Object.entries(body.picks || {})) {
+    const heat = round.heats[Number(hi)];
+    if (heat && heat.players.includes(String(pid))) picks[String(Number(hi))] = String(pid);
+  }
+  if (!Object.keys(picks).length) return json({ error: "Pick at least one." }, 400);
+  await s.setJSON(ballotPrefix(t, r) + voter, { picks, at: Date.now() });
+  return json({ ok: true, picks });
+}
+
+async function votesRoute(req: Request, s: ReturnType<typeof store>) {
+  if (req.method !== "GET") return json({ error: "Method not allowed" }, 405);
+  const url = new URL(req.url);
+  const t = String(url.searchParams.get("t") || ""), r = Number(url.searchParams.get("r"));
+  if (!ID_RE.test(t) || !Number.isInteger(r) || r < 0) return json({ error: "Not found" }, 400);
+  const doc = (await s.get(PREFIX + t, { type: "json" })) as any;
+  const round = doc && doc.rounds && doc.rounds[r];
+  if (!round) return json({ error: "Not found" }, 400);
+  const { voters, counts } = await tally(s, t, r);
+  // While voting is open, only the host sees the counts, so nobody votes with the crowd.
+  let isHost = false;
+  if (round.voting === "open" && keyStatus(req) === "ok") {
+    const lock = (await s.get(LOCK_KEY, { type: "json" })) as Lock | null;
+    isHost = holdsLock(lock, req);
+  }
+  if (round.voting === "open" && !isHost) return json({ voters, voting: round.voting });
+  return json({ voters, counts, voting: round.voting || null });
+}
+
 async function hostRoute(req: Request, s: ReturnType<typeof store>) {
   const auth = keyStatus(req);
   if (auth === "unset") return json({ error: "Saving is turned off: KART_ADMIN_KEY is not set on the site." }, 503);
@@ -199,6 +261,8 @@ export default async (req: Request, context: Context) => {
   }
   if (id === "signup") return signupRoute(req, s);
   if (id === "join") return joinRoute(req, s);
+  if (id === "vote") return voteRoute(req, s);
+  if (id === "votes") return votesRoute(req, s);
 
   if (req.method === "GET") {
     const auth = keyStatus(req);

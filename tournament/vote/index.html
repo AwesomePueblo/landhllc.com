@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#eef0f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1117" media="(prefers-color-scheme: dark)">
+<title>Vote - Tournament Maker</title>
+<meta name="description" content="Vote for your favorites in each matchup.">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" sizes="32x32" href="/tournament/favicon-32.png">
+<link rel="apple-touch-icon" href="/tournament/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Tournaments">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-3R5NJ422YS"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-3R5NJ422YS');
+  gtag('config', 'G-C36SJ9851K');
+</script>
+<style>
+
+/* Layout: one column on a phone: a card per matchup with a big button for each contender. */
+:root{
+  --bg:#eef0f4; --surface:#ffffff; --surface-2:#f6f7fa; --ink:#14161d; --muted:#5a6070; --line:#d6d9e2;
+  --accent:#d81f2a; --accent-ink:#ffffff; --go:#17834a; --go-tint:#e2f4ea; --flag:#f2b705;
+  --display:"Russo One","Arial Black",system-ui,sans-serif;
+  --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1117; --surface:#181b24; --surface-2:#1f2330; --ink:#eceef4; --muted:#9aa1b3; --line:#2c3141;
+  --accent:#ff4b55; --accent-ink:#14161d; --go:#41d184; --go-tint:#173426; --flag:#ffd33d; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1117; --surface:#181b24; --surface-2:#1f2330; --ink:#eceef4; --muted:#9aa1b3; --line:#2c3141;
+  --accent:#ff4b55; --accent-ink:#14161d; --go:#41d184; --go-tint:#173426; --flag:#ffd33d; color-scheme:dark}
+*{box-sizing:border-box}
+html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45}
+[hidden]{display:none!important}
+.checker{height:14px;background:repeating-conic-gradient(var(--ink) 0 25%,var(--surface) 0 50%) 0 0/14px 14px}
+.wrap{max-width:480px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-family:var(--display);font-weight:400;font-size:34px;line-height:1.05;margin:0}
+h1 span{color:var(--accent)}
+.sub{color:var(--muted);margin:8px 0 22px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:14px}
+label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+input{font:600 20px var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;width:100%}
+input.code{font-family:var(--mono);letter-spacing:.3em}
+button{font:700 18px/1 var(--body);border-radius:10px;padding:16px;border:0;background:var(--accent);color:var(--accent-ink);cursor:pointer}
+a.btn.watch{display:block;text-align:center;text-decoration:none;font:700 18px/1 var(--body);border-radius:10px;padding:16px;background:var(--accent);color:var(--accent-ink)}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);font-size:15px;padding:12px}
+button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--flag);outline-offset:2px}
+.err{color:var(--accent);font-weight:600;margin:0}
+.done{text-align:center;gap:10px}
+.done .big{font-family:var(--display);font-size:30px;line-height:1.1;word-break:break-word}
+.done .tick{width:56px;height:56px;border-radius:50%;background:var(--go);color:var(--surface);display:grid;place-items:center;font-size:30px;margin:0 auto}
+.names{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.names span{background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:14px;font-weight:600}
+.names span.me{background:var(--go-tint);border-color:var(--go);color:var(--go)}
+.muted{color:var(--muted)}
+.mono{font-family:var(--mono)}
+a{color:inherit}
+
+.status{font-size:14px;font-weight:600;color:var(--muted);text-align:center;margin:0}
+.status.ok{color:var(--go)}
+.match{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.match h2{font:400 18px var(--display);margin:0;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.match h2 small{font:600 12px var(--body);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--surface-2);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:14px;font:600 18px/1.25 var(--body)}
+.opt .dot{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--muted);display:grid;place-items:center;font-size:13px;color:var(--surface)}
+.opt.on{border-color:var(--go);background:var(--go-tint)}
+.opt.on .dot{background:var(--go);border-color:var(--go)}
+.opt .n{flex:1;min-width:0;overflow-wrap:anywhere}
+.opt .c{font:700 14px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.opt.win{border-color:var(--go)}
+.opt.win .c{color:var(--go)}
+.list{display:flex;flex-direction:column;gap:14px;margin-top:18px}
+.champ{text-align:center;gap:8px}
+.champ .big{font-family:var(--display);font-size:34px;line-height:1.1;overflow-wrap:anywhere}
+.badge{align-self:center;font:700 12px var(--body);letter-spacing:.08em;text-transform:uppercase;background:var(--flag);color:#14161d;border-radius:6px;padding:4px 10px}
+.support{margin-top:40px;text-align:center;font-size:13px;color:var(--muted)}
+.support a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+</style>
+</head>
+<body>
+<div class="checker" aria-hidden="true"></div>
+<main class="wrap" id="app"><h1>Cast your <span>vote</span></h1><p class="sub">Loading the ballot…</p></main>
+<p class="support" style="padding-inline:16px;margin:0 0 32px"><a href="/tournament/#watch">Watch the bracket</a> · <a href="/tournament/privacy/">Privacy</a></p>
+<script>
+(function(){
+const params=new URLSearchParams(location.search);
+const T=(params.get('t')||'').trim();
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+// One ballot per phone: a random id this phone keeps.
+let voter=lsGet('tm-voter');
+if(!voter||!/^[a-z0-9]{8,40}$/.test(voter)){voter=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('');lsSet('tm-voter',voter)}
+let doc=null,bad=false,status='',statusOk=false,lastKey='';
+const picksKey=r=>`tm-ballot-${T}-${r}`;
+function loadPicks(r){try{return JSON.parse(lsGet(picksKey(r)))||{}}catch(e){return{}}}
+
+const nameOf=id=>{const p=(doc.players||[]).find(x=>x.id===id);return p?p.name:'?'};
+const target=(r,h)=>Math.min(h.n||(r.final?1:r.adv),Math.max(1,h.players.length-1));
+const isFinal=r=>!!(r&&r.final&&r.heats[0]&&target(r,r.heats[0])===1);
+const roundName=(r,i)=>isFinal(r)?'the Final':`Round ${i+1}`;
+const matchName=(r,i)=>isFinal(r)?'Final':`Matchup ${i+1}`;
+
+async function load(){
+  if(!T){bad=true;render();return}
+  try{
+    const res=await fetch('/api/kart/'+encodeURIComponent(T),{cache:'no-store'});
+    if(!res.ok){bad=true;render();return}
+    const b=await res.json();doc=b.tournament||null;bad=!doc||!doc.cfg||doc.cfg.mode!=='vote';
+  }catch(e){}
+  render();
+}
+async function vote(ri,hi,pid){
+  const picks=loadPicks(ri);picks[hi]=pid;lsSet(picksKey(ri),JSON.stringify(picks));
+  status='Saving…';statusOk=false;render();
+  try{
+    const res=await fetch('/api/kart/vote',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({t:T,r:ri,voter,picks})});
+    const b=await res.json().catch(()=>({}));
+    if(!res.ok){status=b.error||'Your vote was not saved. Try again.';if(b.closed)await load()}
+    else{status='Vote saved. You can change it until voting closes.';statusOk=true}
+  }catch(e){status='No connection. Your vote was not saved yet; tap again.'}
+  render();
+}
+
+function render(){
+  const app=$('#app');
+  if(bad){app.innerHTML=`<h1>Cast your <span>vote</span></h1><div class="card" style="margin-top:22px"><p style="margin:0">This voting link isn't working. Ask the host to show the QR code again.</p></div>`;return}
+  if(!doc){return}
+  const ri=doc.rounds.length-1,r=doc.rounds[ri];
+  const head=`<h1>${esc(doc.name)}</h1>`;
+  if(doc.status==='done'&&doc.champion){
+    app.innerHTML=`${head}<div class="card champ" style="margin-top:22px"><span class="badge">Winner</span><div class="big">${esc(doc.champion.name)}</div><p class="muted" style="margin:0">Thanks for voting!</p></div>`;return}
+  if(!r){app.innerHTML=`${head}<p class="sub">Waiting for the host to start.</p>`;return}
+  if(r.voting==='open'){
+    const picks=loadPicks(ri),done=r.heats.filter((h,hi)=>picks[hi]&&h.players.includes(picks[hi])).length;
+    const key=`${ri}`;if(key!==lastKey){status='';lastKey=key}
+    const cards=r.heats.map((h,hi)=>`<section class="match"><h2>${matchName(r,hi)}<small>${target(r,h)>1?`top ${target(r,h)} move on`:'pick one'}</small></h2>
+      ${h.players.map(id=>`<button class="opt${picks[hi]===id?' on':''}" data-r="${ri}" data-h="${hi}" data-p="${esc(id)}" aria-pressed="${picks[hi]===id}"><span class="dot">${picks[hi]===id?'✓':''}</span><span class="n">${esc(nameOf(id))}</span></button>`).join('')}</section>`).join('');
+    app.innerHTML=`${head}<p class="sub">Voting is open for ${roundName(r,ri)}. Tap your favorite in each matchup. You've picked ${done} of ${r.heats.length}.</p>
+      ${status?`<p class="status${statusOk?' ok':''}" role="status">${esc(status)}</p>`:''}<div class="list">${cards}</div>`;
+    return;
+  }
+  if(r.voting==='closed'){
+    const cards=r.heats.map((h,hi)=>{const v=h.votes||{},order=h.players.slice().sort((a,b)=>(v[b]||0)-(v[a]||0));
+      return `<section class="match"><h2>${matchName(r,hi)}</h2>${order.map(id=>`<div class="opt${h.adv.includes(id)?' win':''}"><span class="dot" style="${h.adv.includes(id)?'background:var(--go);border-color:var(--go)':''}">${h.adv.includes(id)?'✓':''}</span><span class="n">${esc(nameOf(id))}</span><span class="c">${v[id]||0}</span></div>`).join('')}</section>`}).join('');
+    app.innerHTML=`${head}<p class="sub">Voting for ${roundName(r,ri)} is closed. Here's how it went. The next round's ballot shows up here when the host opens it.</p><div class="list">${cards}</div>`;
+    return;
+  }
+  app.innerHTML=`${head}<div class="card" style="margin-top:22px"><p style="margin:0"><strong>Hang tight.</strong> Voting for ${roundName(r,ri)} hasn't opened yet. This page updates by itself, so you can leave it open.</p></div>`;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button.opt');if(b)vote(+b.dataset.r,+b.dataset.h,b.dataset.p)});
+load();setInterval(()=>{if(!document.hidden)load()},4000);
+})();
+</script>
+</body>
+</html>

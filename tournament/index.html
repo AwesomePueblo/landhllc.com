@@ -152,6 +152,10 @@ details[open] summary{margin-bottom:10px}
 .sigcode{font:700 40px/1 var(--mono);letter-spacing:.15em;color:var(--accent)}
 a.btn{display:inline-block;text-decoration:none}
 a.btn.small{padding:7px 10px;font-size:13px}
+.votes{margin-left:auto;font:700 12px var(--mono);color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.chip.on .votes{color:var(--go)}
+.votebox{margin-bottom:12px}
+.siginfo{overflow-wrap:anywhere}
 .dragghost{position:fixed;left:0;top:0;z-index:60;pointer-events:none;background:var(--ink);color:var(--bg);font-weight:700;padding:8px 12px;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 body.dragging,body.dragging *{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .chip select.mv{width:34px;padding:4px;margin-right:4px;border:0;background:transparent;font-size:16px;color:var(--muted);appearance:none;-webkit-appearance:none;text-align:center;cursor:pointer}
@@ -236,6 +240,9 @@ body.tv .wrap{max-width:none;padding-block:16px 24px}
 .tvrow .p{font-family:var(--mono);font-variant-numeric:tabular-nums}
 .tvrow.on{background:var(--go-tint);color:var(--go)}
 .tvrow .tag{font:700 clamp(11px,1vw,14px) var(--mono);padding:3px 8px;border-radius:6px;background:var(--go);color:var(--surface)}
+.tvvote{display:flex;gap:24px;align-items:center;margin-bottom:22px;flex-wrap:wrap}
+.tvvote .qr{background:#fff;border-radius:14px;padding:10px}
+.tvvote .qr svg{display:block;width:min(28vw,260px);height:auto}
 .tvchamp{text-align:center;padding:40px 16px;border:3px solid var(--flag);border-radius:20px;background:var(--surface)}
 .tvchamp .who{font-family:var(--display);font-size:clamp(44px,8vw,120px);line-height:1;margin:14px 0;word-break:break-word}
 .tvchamp .pod{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 40px;font-size:clamp(18px,2.4vw,32px)}
@@ -310,7 +317,7 @@ let LIST=null, listLoading=false;
 let saveState='idle', saveTimer=null, pollTimer=null, toastTimer=null, wakeLock=null, beatTimer=null;
 const ui={sel:{main:null,lb:null,gf:null},hostOpen:false,hostMsg:'',holder:null,delConfirm:null,sort:'rank',res:{},setOpen:false};
 
-function defCfg(){return{size:4,adv:2,avg:2,races:4,points:DEF_POINTS.slice(),lb:'off',gf:'reset',noRematch:true}}
+function defCfg(){return{mode:'play',size:4,adv:2,avg:2,races:4,points:DEF_POINTS.slice(),lb:'off',gf:'reset',noRematch:true}}
 function normalize(d){
   d.cfg=Object.assign(defCfg(),d.cfg||{});
   if(!SIZES.includes(d.cfg.size))d.cfg.size=4;
@@ -421,6 +428,8 @@ function startPolling(){
 const P=id=>S.players.find(p=>p.id===id)||{name:'?',id};
 const BR=b=>b==='lb'?S.lb:b==='gf'?S.gf:S.rounds;
 const DOUBLE=()=>S.cfg.lb==='second';
+const VOTE=()=>S.cfg.mode==='vote';
+const WHO=()=>VOTE()?'contenders':'players';
 const wrapId=b=>b==='lb'?'lbrounds':b==='gf'?'gfrounds':'rounds';
 const curOf=b=>{const a=BR(b);return a[a.length-1]};
 const cur=()=>curOf('main');
@@ -453,7 +462,7 @@ function syncGf(){
 }
 function champ(){if(!S)return null;if(DOUBLE())return gfChamp();const w=wbChamp();return w?[w]:null}
 const finalName=(b,r)=>b==='gf'?(r.gfGame===2?'Grand final, game 2':'Grand final'):b==='lb'?'Losers final':DOUBLE()?'Winners final':'Final';
-const heatLabel=(r,i,b)=>isFinal(r)?finalName(b,r):'Game '+(i+1);
+const heatLabel=(r,i,b)=>isFinal(r)?finalName(b,r):(VOTE()?'Matchup ':'Game ')+(i+1);
 // With a second-chance losers bracket the Final keeps one seat open for its winner.
 const finalAt=c=>(c||S.cfg).size;
 const roundTitle=(b,r,i)=>isFinal(r)?finalName(b,r):(b==='lb'?'LB Round ':'Round ')+(i+1);
@@ -555,11 +564,14 @@ function openSetup(){
 }
 function opt(arr,v,labels){return arr.map(x=>`<option value="${x}"${String(x)===String(v)?' selected':''}>${labels?esc(labels[x]):x}</option>`).join('')}
 function optionFields(px,c,withShape){
-  return `${withShape?`
-      <label class="f" for="${px}-size">Players per game<select id="${px}-size" data-k="size">${opt(SIZES,c.size)}</select></label>
-      <label class="f" for="${px}-avg">Average advancing per game<select id="${px}-avg" data-k="avg">${opt(AVGS,c.avg)}</select></label>`:''}
-      <label class="f" for="${px}-elim">Elimination<select id="${px}-elim" data-k="elim">${opt(['single','double'],c.lb==='second'?'double':'single',{single:'Single elimination',double:'Double elimination'})}</select></label>
-      ${c.lb==='second'?`<label class="f" for="${px}-gf">Grand final<select id="${px}-gf" data-k="gf">${opt(['reset','one'],c.gf==='one'?'one':'reset',{reset:'Unbeaten player must lose twice',one:'One game decides it'})}</select></label>`:`<label class="f" for="${px}-consol">Losers bracket<span class="checkrow"><input type="checkbox" id="${px}-consol" data-k="consol"${c.lb==='consolation'?' checked':''}>Consolation bracket (never rejoins)</span></label>`}
+  const vote=c.mode==='vote';
+  return `
+      <label class="f" for="${px}-mode">Tournament type<select id="${px}-mode" data-k="mode">${opt(['play','vote'],vote?'vote':'play',{play:'Players compete',vote:'Audience votes'})}</select></label>
+      ${withShape?`
+      <label class="f" for="${px}-size">${vote?'Contenders per matchup':'Players per game'}<select id="${px}-size" data-k="size">${opt(SIZES,c.size)}</select></label>
+      <label class="f" for="${px}-avg">Average advancing per ${vote?'matchup':'game'}<select id="${px}-avg" data-k="avg">${opt(AVGS,c.avg)}</select></label>`:''}
+      ${vote?'':`<label class="f" for="${px}-elim">Elimination<select id="${px}-elim" data-k="elim">${opt(['single','double'],c.lb==='second'?'double':'single',{single:'Single elimination',double:'Double elimination'})}</select></label>
+      ${c.lb==='second'?`<label class="f" for="${px}-gf">Grand final<select id="${px}-gf" data-k="gf">${opt(['reset','one'],c.gf==='one'?'one':'reset',{reset:'Unbeaten player must lose twice',one:'One game decides it'})}</select></label>`:`<label class="f" for="${px}-consol">Losers bracket<span class="checkrow"><input type="checkbox" id="${px}-consol" data-k="consol"${c.lb==='consolation'?' checked':''}>Consolation bracket (never rejoins)</span></label>`}`}
       <label class="f" for="${px}-norematch">Rematches<span class="checkrow"><input type="checkbox" id="${px}-norematch" data-k="noRematch"${c.noRematch?' checked':''}>Avoid repeat matchups</span></label>
 `;
 }
@@ -567,6 +579,7 @@ function readField(el,c){
   const k=el.dataset.k;if(!k)return false;
   if(k==='size'||k==='adv'||k==='races')c[k]=+el.value;
   else if(k==='avg'){c.avg=+el.value;c.adv=Math.max(1,Math.round(c.avg))}
+  else if(k==='mode'){c.mode=el.value==='vote'?'vote':'play';if(c.mode==='vote'){c.lb='off';c.size=2;c.avg=1;c.adv=1}}
   else if(k==='elim')c.lb=el.value==='double'?'second':'off';
   else if(k==='consol')c.lb=el.checked?'consolation':'off';
   else if(k==='noRematch')c[k]=el.checked;
@@ -592,17 +605,17 @@ function setupHTML(){
       ${lb?`<div style="margin-top:8px"><strong>Losers bracket</strong> (estimate, if you draw one losers round after each main round)</div><ol>${lb}</ol>`:''}
       ${gfLine?`<ol style="list-style:none;padding-left:0">${gfLine}</ol>`:''}`;
   }
-  const names=d.names.map((n,i)=>`<label for="s-name-${i}">${String(i+1).padStart(2,'0')}<input id="s-name-${i}" data-i="${i}" class="nm-in" list="known-names" value="${esc(n)}" placeholder="Player ${i+1}" autocomplete="off"></label>`).join('');
+  const names=d.names.map((n,i)=>`<label for="s-name-${i}">${String(i+1).padStart(2,'0')}<input id="s-name-${i}" data-i="${i}" class="nm-in" list="known-names" value="${esc(n)}" placeholder="${c.mode==='vote'?'Contender':'Player'} ${i+1}" autocomplete="off"></label>`).join('');
   const saveNote=canWrite?'This tournament will be saved to the history and leaderboard.':(apiOk===false?'History is unreachable right now, so this tournament will only be saved on this device.':'You are not logged in as host, so this tournament will not be saved to the history. Use Host login first to keep it.');
   return `<section class="panel setup">
-    <div><h2>Set up the tournament</h2><p class="muted" style="margin:6px 0 0">Enter the field and choose the format. A game is one matchup of 2 to 8 players; you pick who moves on. Everything here can be changed later, round by round.</p></div>
+    <div><h2>Set up the tournament</h2><p class="muted" style="margin:6px 0 0">${c.mode==='vote'?'Enter the contenders: songs, artists, anything. Each round, everyone votes on their own phone and the top vote-getters move on.':'Enter the field and choose the format. A game is one matchup of 2 to 8 players; you pick who moves on.'} Everything here can be changed later, round by round.</p></div>
     <div class="fields">
       <label class="f wide" for="s-tname">Tournament name<input id="s-tname" value="${esc(d.name)}" maxlength="120" autocomplete="off"></label>
       <label class="f" for="s-date">Date<input id="s-date" type="date" value="${esc(d.date)}"></label>
-      <label class="f" for="s-count">How many players<input id="s-count" type="number" min="2" max="128" value="${d.count}"></label>
+      <label class="f" for="s-count">How many ${c.mode==='vote'?'contenders':'players'}<input id="s-count" type="number" min="2" max="128" value="${d.count}"></label>
       ${optionFields('s',c,true)}
     </div>
-    ${signupPanelHTML(false)}
+    ${c.mode==='vote'?'':signupPanelHTML(false)}
     <div class="plan">${plan}</div>
     <p class="muted" style="margin:0;font-size:13px">Use the same spelling for a person every time so the leaderboard links their results. Past names are suggested as you type.</p>
     <div class="names">${names}</div>
@@ -629,7 +642,7 @@ function start(){
   doc.name=(d.name||'').trim()||defaultName();
   doc.date=d.date||today();
   doc.cfg=d.cfg;doc.nextAdv=d.cfg.adv;doc.lbNextAdv=d.cfg.adv;
-  doc.players=d.names.map((n,i)=>{let nm=n.trim()||`Player ${i+1}`;const k=nm.toLowerCase();if(seen[k])nm+=' '+(++seen[k]);else seen[k]=1;return{id:uid(),name:nm,out:false}});
+  doc.players=d.names.map((n,i)=>{let nm=n.trim()||`${d.cfg.mode==='vote'?'Contender':'Player'} ${i+1}`;const k=nm.toLowerCase();if(seen[k])nm+=' '+(++seen[k]);else seen[k]=1;return{id:uid(),name:nm,out:false}});
   S=doc;S.rounds=[makeRound(S.players.map(p=>p.id),d.cfg.adv,S.players.length<=finalAt(d.cfg))];
   sig.entries.forEach(e=>{if(!sigSeen.ids.includes(e.id))sigSeen.ids.push(e.id)});lsSet(SKEY,JSON.stringify(sigSeen));
   draft=null;saveDraft();view='bracket';ui.sel={main:null,lb:null,gf:null};
@@ -668,20 +681,21 @@ function roundsHTML(b){
 function roundCol(b,r,ri){
   const arr=BR(b),isCur=ri===arr.length-1,live=isCur&&!RO,n=poolSize(r);
   const adv=isFinal(r)?0:nextPool(r).length;
-  const meta=isFinal(r)?`${n} players`:`${n} players · ${r.heats.length} game${r.heats.length>1?'s':''}${adv?` · ${adv} advancing`:''}`;
+  const meta=isFinal(r)?`${n} ${WHO()}`:`${n} ${WHO()} · ${r.heats.length} ${VOTE()?'matchup':'game'}${r.heats.length>1?'s':''}${adv?` · ${adv} advancing`:''}`;
   let ctl='';
-  if(live&&!r.final)ctl=`<div class="row"><button class="small" data-act="reshuffle" data-b="${b}">Reshuffle games</button></div>`;
+  if(live&&!r.final)ctl=`<div class="row"><button class="small" data-act="reshuffle" data-b="${b}">Reshuffle ${VOTE()?'matchups':'games'}</button></div>`;
   else if(live&&r.final&&n>1&&b!=='gf')ctl=`<div class="row"><button class="small" data-act="reshuffle" data-b="${b}">Redraw ${isFinal(r)?'final':'game'}</button></div>`;
   else if(!isCur&&!RO&&b!=='gf')ctl=`<div class="row"><button class="small" data-act="reopen" data-b="${b}" data-r="${ri}">Reopen this round</button></div>`;
+  const vbox=VOTE()&&b==='main'&&isCur?voteBoxHTML(r,ri,live):'';
   let heats=r.heats.map((h,hi)=>heatCard(b,r,ri,h,hi,live)).join('');
-  if(live&&!r.final){const ng=`<div class="newgame" data-b="${b}">Drop a player here to start Game ${r.heats.length+1}</div>`;heats=ng+heats+ng}
+  if(live&&!r.final){const ng=`<div class="newgame" data-b="${b}">Drop ${VOTE()?'a contender':'a player'} here to start ${VOTE()?'Matchup':'Game'} ${r.heats.length+1}</div>`;heats=ng+heats+ng}
   heats=`<div class="games">${heats}</div>`;
   let foot='';
   if(isCur&&!isFinal(r)){
     if(!complete(r))foot=`<div class="waiting">${RO?'Results for this round are still coming in.':'Tap who advances in every game to finish the round.'}</div>`;
     else if(b==='main')foot=RO?`<div class="waiting">Waiting for the host to draw the next round.</div>`:nextPanel(r);
   }
-  return `<section class="col${isCur?'':' past'}"><div class="colhead"><h3>${roundTitle(b,r,ri)}</h3><span class="meta">${meta}</span>${ctl}</div>${heats}${foot}</section>`;
+  return `<section class="col${isCur?'':' past'}"><div class="colhead"><h3>${roundTitle(b,r,ri)}</h3><span class="meta">${meta}</span>${ctl}</div>${vbox}${heats}${foot}</section>`;
 }
 function heatCard(b,r,ri,h,hi,live){
   const t=target(r,h),got=h.adv.length,isCur=ri===BR(b).length-1,key=`${b}:${ri}:${hi}`;
@@ -693,7 +707,8 @@ function heatCard(b,r,ri,h,hi,live){
   if(live)cupl=`<div class="cupline"><input data-act="cup" data-b="${b}" data-r="${ri}" data-h="${hi}" value="${esc(h.cup||'')}" maxlength="40" placeholder="Notes (optional)" aria-label="Notes for ${heatLabel(r,hi,b)}" autocomplete="off"></div>`;
   else if(h.cup)cupl=`<span class="cup">${esc(h.cup)}</span>`;
   const gfHint=b==='gf'?(r.gfGame===2?'Winner of this game is the champion.':S.cfg.gf==='one'?'Winner is the champion.':`${esc(P(r.wbId).name)} is unbeaten and only has to win once. ${esc(P(r.lbId).name)} has one loss: if they win this, a second game decides it.`):'';
-  const hint=live&&b==='gf'?`<div class="hint">${gfHint}</div>`:live?`<div class="hint">${isFinal(r)?'Tap the winner. If more than one player should move on, tap them too (or raise Advance) and this becomes another round.':r.final?'This game sends more than one player on, so another round follows. Set Advance to 1 to make it the Final.':'Tap everyone who advances. Drag ⠿ to move a player; drop on a player to swap.'}</div>`:'';
+  const hint=live&&VOTE()&&b==='main'?`<div class="hint">${r.voting==='open'?'Votes come in live. Close voting to move the top vote-getters on, or tap to choose yourself.':r.voting==='closed'?'Voting is closed. Tap to change who moves on.':'Open voting above, or tap to choose yourself.'}</div>`:live&&b==='gf'?`<div class="hint">${gfHint}</div>`:live?`<div class="hint">${isFinal(r)?'Tap the winner. If more than one player should move on, tap them too (or raise Advance) and this becomes another round.':r.final?'This game sends more than one player on, so another round follows. Set Advance to 1 to make it the Final.':'Tap everyone who advances. Drag ⠿ to move a player; drop on a player to swap.'}</div>`:'';
+  const vc=b==='main'?voteCounts(r,ri,hi):null;
   const chips=h.players.map(id=>{
     const rank=h.adv.indexOf(id),on=rank>=0,p=P(id);
     const badge=on?(isFinal(r)?'WIN':'ADV'):(isCur?(b==='gf'&&!h.adv.length?(id===r.wbId?'0 L':'1 L'):''):'OUT');
@@ -703,7 +718,7 @@ function heatCard(b,r,ri,h,hi,live){
       mv=`<select class="mv" data-act="move" data-b="${b}" data-p="${id}" aria-label="More for ${esc(p.name)}"><option value="">⋯</option>${opts}<option value="wd">Withdraw ${esc(p.name)}</option></select>`;
     }
     const grip=live&&!r.final?`<span class="grip" data-p="${id}" data-b="${b}" title="Drag to another game" aria-hidden="true">⠿</span>`:'';
-    return `<div class="chip${on?' on':(!isCur?' lost':'')}" data-pid="${id}">${grip}<button class="pick" data-act="pick" data-b="${b}" data-r="${ri}" data-h="${hi}" data-p="${id}"${live?'':' disabled'}><span class="badge">${badge}</span><span class="nm">${esc(p.name)}</span></button>${mv}</div>`;
+    return `<div class="chip${on?' on':(!isCur?' lost':'')}" data-pid="${id}">${grip}<button class="pick" data-act="pick" data-b="${b}" data-r="${ri}" data-h="${hi}" data-p="${id}"${live?'':' disabled'}><span class="badge">${badge}</span><span class="nm">${esc(p.name)}</span>${vc?`<span class="votes">${vc[id]||0} vote${(vc[id]||0)===1?'':'s'}</span>`:''}</button>${mv}</div>`;
   }).join('');
   const full=live&&!r.final&&h.players.length>=S.cfg.size?' full':'';
   return `<article class="heat${full}" data-b="${b}" data-hi="${hi}"><header><h3>${heatLabel(r,hi,b)}</h3>${ct}</header>${cupl}${hint}${chips||'<div class="hint">Empty game</div>'}</article>`;
@@ -766,6 +781,61 @@ function gfHTML(){
   }else body=roundsHTML('gf');
   return `<section class="lbsec gfsec">${head}${body}</section>`;
 }
+/* ---------- Audience voting ---------- */
+// Counts to show on each contender: the saved final counts once voting closes, or the host's
+// live tally while it is open.
+function voteCounts(r,ri,hi){
+  if(!VOTE())return null;
+  if(r.voting==='closed'&&r.heats[hi]&&r.heats[hi].votes)return r.heats[hi].votes;
+  if(r.voting==='open'&&ui.tally&&ui.tally.id===S.id&&ui.tally.r===ri&&ui.tally.counts)return ui.tally.counts[hi]||{};
+  return null;
+}
+const voteUrl=()=>`${location.origin}/tournament/vote/?t=${encodeURIComponent(S.id)}`;
+function voteBoxHTML(r,ri,live){
+  const voters=ui.tally&&ui.tally.id===S.id&&ui.tally.r===ri?ui.tally.voters:null;
+  if(r.voting==='open'){
+    const qr=`<div class="sigqr">${qrSvg(voteUrl())}</div>`;
+    const info=`<div class="siginfo"><div><strong>Voting is open</strong>${voters!=null?` · ${voters} voter${voters===1?'':'s'} so far`:''}</div>
+      <div class="muted" style="font-size:13px">Scan to vote, or copy the link and share it.</div>
+      <div class="row">${live?'<button class="primary small" data-act="vote-close">Close voting</button>':''}<button class="small" data-act="vote-copy">Copy link</button><a class="btn small" href="${esc(voteUrl())}" target="_blank" rel="noopener">Open ballot</a></div></div>`;
+    return `<div class="sigpanel votebox"><div class="sigbody">${qr}${info}</div></div>`;
+  }
+  if(r.voting==='closed')return `<div class="sigpanel votebox"><div><strong>Voting closed</strong>${voters!=null?` · ${voters} voter${voters===1?'':'s'}`:''}</div>${live?'<button class="small ghost" data-act="vote-reopen">Reopen voting</button>':''}</div>`;
+  if(!live)return `<div class="sigpanel votebox"><div class="muted">Waiting for the host to open voting for this round.</div></div>`;
+  if(S.example||!S.id||!canWrite)return `<div class="sigpanel votebox"><div><strong>Audience voting</strong><div class="muted">Log in as host and start a saved tournament to open voting.</div></div></div>`;
+  return `<div class="sigpanel votebox"><div><strong>Audience voting</strong><div class="muted">Everyone picks a favorite in each matchup from their own phone. Counts stay hidden from voters until you close voting.</div></div><button class="primary" data-act="vote-open">Open voting</button></div>`;
+}
+// Host: refresh the live tally every 3 seconds while a round's voting is open.
+async function voteTick(){
+  if(!S||!VOTE()||RO||!canWrite||!S.id||document.hidden)return;
+  const r=cur(),ri=S.rounds.length-1;if(!r||r.voting!=='open')return;
+  try{const b=await api(`/votes?t=${encodeURIComponent(S.id)}&r=${ri}`);
+    const next={id:S.id,r:ri,voters:b.voters,counts:b.counts||null};
+    if(JSON.stringify(next)!==JSON.stringify(ui.tally)){ui.tally=next;if(view==='bracket'||view==='tv')render()}
+  }catch(e){}
+}
+// Close voting: save the final counts and move the top vote-getters on. A tie at the cutoff is
+// left for the host to break by tapping.
+async function closeVoting(){
+  const r=cur(),ri=S.rounds.length-1;if(!r)return;
+  let counts=null;
+  try{const b=await api(`/votes?t=${encodeURIComponent(S.id)}&r=${ri}`);counts=b.counts||{};ui.tally={id:S.id,r:ri,voters:b.voters,counts}}
+  catch(e){toast('Could not get the vote counts. Check your connection and try again.');return}
+  const ties=[];
+  commit(()=>{
+    r.voting='closed';
+    r.heats.forEach((h,hi)=>{
+      const c=counts[hi]||{};h.votes={};h.players.forEach(id=>h.votes[id]=c[id]||0);
+      const order=h.players.slice().sort((a,b)=>h.votes[b]-h.votes[a]),t=target(r,h);
+      if(order[t]!==undefined&&h.votes[order[t-1]]===h.votes[order[t]]){
+        const cut=h.votes[order[t-1]];h.adv=order.filter(id=>h.votes[id]>cut);ties.push(heatLabel(r,hi,'main'));
+      }else h.adv=order.slice(0,t);
+    });
+  });
+  if(ties.length)toast(`Voting closed. Tie in ${ties.join(', ')}: tap to choose who moves on.`,true);
+  else{const c=champ();toast(c?`${P(c[0]).name} wins the vote`:'Voting closed. The top vote-getters move on.',true)}
+}
+
 function champCol(c,label,sub){
   const pod=c.slice(1).map((id,i)=>`<div><b>${ord(i+2)}</b>${esc(P(id).name)}</div>`).join('');
   return `<section class="col"><div class="champ"><div class="checker"></div><div class="in"><span class="status gold" style="align-self:flex-start">${esc(label)}</span><div class="who">${esc(P(c[0]).name)}</div>${sub?`<div class="muted">${esc(sub)}</div>`:''}${pod?`<div class="podium">${pod}</div>`:''}</div></div></section>`;
@@ -798,7 +868,7 @@ function rosterHTML(){
     return `<div class="ritem"><input class="rn" id="rn-${p.id}" data-p="${p.id}" value="${esc(p.name)}" aria-label="Name"${RO?' readonly':''}><span class="status ${cls}">${esc(s)}</span>${act}</div>`;
   }).join('');
   return `<section class="panel roster">
-    <div class="row" style="justify-content:space-between"><h2>Players</h2><span class="muted mono" style="font-size:13px">${S.players.length} entered · ${c?'tournament finished':inCur.size+' in the main bracket'}</span></div>
+    <div class="row" style="justify-content:space-between"><h2>${VOTE()?'Contenders':'Players'}</h2><span class="muted mono" style="font-size:13px">${S.players.length} entered · ${c?'tournament finished':inCur.size+' in the main bracket'}</span></div>
     ${RO?'':'<p class="muted" style="margin:0;font-size:14px">Edit a name to rename everywhere. Add a late arrival here: they take an open seat in the current round, or join the next round if every game is full. "Put back in" returns a knocked-out player to the current round.</p>'}
     ${(c||RO)?'':`<div class="row"><input id="add-name" list="known-names" placeholder="New player name" autocomplete="off" style="flex:1;max-width:320px"><button data-act="add">Add player</button></div>`}
     <div class="rlist">${items}</div>
@@ -823,6 +893,7 @@ function tvHTML(){
   if(DOUBLE()&&S.gf.length){const g=S.gf[S.gf.length-1];return bar(S.name,`${esc(fmtDate(S.date))} · ${finalName('gf',g)}`)+`<div class="tvgrid">${tvHeat('gf',g,g.heats[0],0)}</div>`}
   const r=cur(),ri=S.rounds.length-1;
   let h=bar(S.name,`${esc(fmtDate(S.date))} · ${roundTitle('main',r,ri)}`);
+  if(VOTE()&&r.voting==='open')h+=`<div class="tvvote"><div class="qr">${qrSvg(voteUrl())}</div><div><div class="tvname">Vote now</div><div class="tvsub">Scan with your phone camera to pick your favorites.</div></div></div>`;
   h+=`<div class="tvgrid">${r.heats.map((x,i)=>tvHeat('main',r,x,i)).join('')}</div>`;
   const l=curOf('lb');
   if(st&&l&&!(isFinal(l)&&l.heats[0].adv.length===1)){
@@ -833,7 +904,8 @@ function tvHTML(){
 function tvHeat(b,r,h,i){
   const has=anyRes(h),t=has?totals(h):null;
   const order=has?h.players.slice().sort((a,b2)=>t[b2].p-t[a].p):h.players;
-  const rows=order.map(id=>{const k=h.adv.indexOf(id),on=k>=0;return `<div class="tvrow${on?' on':''}"><span class="n">${esc(P(id).name)}</span>${has?`<span class="p">${t[id].p}</span>`:''}${on?`<span class="tag">${isFinal(r)?'WIN':'ADV'}</span>`:''}</div>`}).join('');
+  const vv=VOTE()&&r.voting==='closed'&&h.votes?h.votes:null;
+  const rows=order.map(id=>{const k=h.adv.indexOf(id),on=k>=0;return `<div class="tvrow${on?' on':''}"><span class="n">${esc(P(id).name)}</span>${has?`<span class="p">${t[id].p}</span>`:''}${vv?`<span class="p">${vv[id]||0}</span>`:''}${on?`<span class="tag">${isFinal(r)?'WIN':'ADV'}</span>`:''}</div>`}).join('');
   const done=has?Math.min(...h.players.map(id=>t[id].n)):0;
   return `<div class="tvheat"><div class="hd"><h3>${heatLabel(r,i,b)}</h3>${has?`<span class="tvsub">Race ${Math.min(done+1,S.cfg.races)} of ${S.cfg.races}</span>`:''}</div>${h.cup?`<span class="cup">${esc(h.cup)}</span>`:''}${rows}</div>`;
 }
@@ -847,11 +919,12 @@ function historyHTML(){
   const items=LIST.map(t=>{
     const done=t.status==='done'&&t.champion;
     let pill=done?`<span class="status gold">Won by ${esc(t.champion.name)}</span>`:`<span class="status live">Live now</span>`;
+    if(t.cfg&&t.cfg.mode==='vote')pill+=`<span class="status">Audience vote</span>`;
     if(t.lbChampion)pill+=`<span class="status">LB: ${esc(t.lbChampion.name)}</span>`;
     const rounds=(t.rounds||[]).length;
     const del=canWrite?(ui.delConfirm===t.id?`<button class="small danger" data-act="del-yes" data-id="${esc(t.id)}">Delete for good</button><button class="small ghost" data-act="del-no">Keep</button>`:`<button class="small ghost" data-act="del" data-id="${esc(t.id)}">Delete</button>`):'';
     const isOpen=S&&S.id===t.id;
-    return `<div class="hitem"><div class="t"><strong>${esc(t.name)}</strong><span class="sub">${esc(fmtDate(t.date))} · ${(t.players||[]).length} players · ${rounds} round${rounds===1?'':'s'}${t.lb&&t.lb.length?' + losers bracket':''}</span></div>
+    return `<div class="hitem"><div class="t"><strong>${esc(t.name)}</strong><span class="sub">${esc(fmtDate(t.date))} · ${(t.players||[]).length} ${t.cfg&&t.cfg.mode==='vote'?'contenders':'players'} · ${rounds} round${rounds===1?'':'s'}${t.lb&&t.lb.length?' + losers bracket':''}</span></div>
       <div class="row">${pill}<button class="small${isOpen?'':' primary'}" data-act="open" data-id="${esc(t.id)}">${isOpen?'Showing':(canWrite&&!done?'Continue':(done?'View':'Watch'))}</button>${del}</div></div>`;
   }).join('');
   return h+`<div class="hlist">${items}</div>`;
@@ -865,6 +938,7 @@ function stats(){
   const M={};
   const get=name=>{const k=name.trim().toLowerCase();return M[k]||(M[k]={name:name.trim(),played:0,won:0,adv:0,dq:0})};
   (LIST||[]).forEach(t=>{
+    if(t.cfg&&t.cfg.mode==='vote')return; // audience votes rank contenders, not people
     const byId={};(t.players||[]).forEach(p=>byId[p.id]=p.name);
     const inCup=new Set();
     (t.rounds||[]).concat(t.lb||[]).forEach(r=>(r.heats||[]).forEach(h=>(h.players||[]).forEach(id=>{
@@ -1177,6 +1251,10 @@ document.addEventListener('click',e=>{
       commit(()=>{const nr=makeRound(r.heats.flatMap(h=>h.players),r.adv,r.final,r);if(r.fromMain!==undefined)nr.fromMain=r.fromMain;arr[arr.length-1]=nr},'Games reshuffled');break}
     case'draw':{const r=cur();let pool=nextPool(r).concat(S.late);const fin=pool.length<=finalAt();
       ui.sel.main=null;commit(()=>{S.late=[];S.rounds.push(makeRound(pool,S.nextAdv,fin))},fin?`${DOUBLE()?'Winners final':'Final'} drawn`:`Round ${S.rounds.length+1} drawn`);scrollToFirstGame('main');break}
+    case'vote-open':{const r=cur();if(!r||!S.id||!canWrite)break;ui.tally={id:S.id,r:S.rounds.length-1,voters:0,counts:{}};commit(()=>{r.voting='open';r.votingAt=Date.now()},'Voting is open');break}
+    case'vote-close':closeVoting();break;
+    case'vote-reopen':{const r=cur();if(!r)break;commit(()=>{r.voting='open'},'Voting reopened');break}
+    case'vote-copy':{const u=voteUrl();try{navigator.clipboard.writeText(u).then(()=>toast('Link copied'),()=>toast(u))}catch(err){toast(u)}break}
     case'gfdraw':{const wb=wbChamp(),lbc=lbState().champ;if(!wb||!lbc)break;
       ui.sel.gf=null;commit(()=>{S.gf=[gfRound(wb,lbc,1)]},'Grand final drawn');scrollToFirstGame('gf');break}
     case'lbdraw':{const st=lbState();if(!st.canDraw)break;
@@ -1259,6 +1337,7 @@ window.addEventListener('hashchange',route);
     if(!saved||saved.updatedAt!==S.updatedAt)queueRemote();
   }
   route();startPolling();
+  setInterval(voteTick,3000);
   pollSignups();
 })();
 })();
