@@ -142,11 +142,11 @@ function render(){
   if(!code){app.innerHTML=codeHTML();return}
   if(!st){app.innerHTML=err?codeHTML():'<p class="muted">Finding your game…</p>';return}
   const me=st.you;
-  if(me&&me.removed){app.innerHTML=`<section class="panel"><h2>You're out of this game</h2><p class="muted">The host removed you. Ask them if that was a mistake.</p></section>`;return}
+  if(me&&me.removed){app.innerHTML=`<section class="panel"><h2>You're out of this game</h2><p class="muted">The host removed you. Ask them if that was a mistake.</p><button class="ghost" data-act="home" style="margin-top:12px">Back to main screen</button></section>`;return}
   if(editing||(!me&&!st.joinedName)){app.innerHTML=nameHTML();const n=$('name');if(n&&!n.value)n.focus();return}
   const name=me?me.name:st.joinedName,dot=me?`<i class="dot" style="background:${esc(me.color)};display:inline-block;vertical-align:-2px;margin-right:6px"></i>`:'';
   const errLine=err?`<p class="err">${esc(err)}</p>`:'';
-  if(st.state==='lobby'){app.innerHTML=`<section class="panel"><p class="big">You're in!</p><p style="font-size:20px;margin:0 0 8px">${dot}<b>${esc(name)}</b></p><p class="muted">Watch the big screen. The questions show up here when the game starts.</p><button class="ghost" data-act="rename">Change my name</button></section>${errLine}`;return}
+  if(st.state==='lobby'){app.innerHTML=`<section class="panel"><p class="big">You're in!</p><p style="font-size:20px;margin:0 0 8px">${dot}<b>${esc(name)}</b></p><p class="muted">Watch the big screen. The questions show up here when the game starts.</p><div class="row"><button class="ghost" data-act="rename">Change my name</button><button class="ghost" data-act="home">Back to main screen</button></div></section>${errLine}`;return}
   if(st.state==='question'){
     const q=st.question,left=Math.max(0,st.secs-(performance.now()-shownAt)/1000),mine=picked!=null?picked:st.mine;
     app.innerHTML=`<div class="top"><span class="badge">${q.pts} pts</span><span>Question ${st.qi+1} of ${st.total}</span><b><span id="secs">${Math.ceil(left)}</span>s</b></div>
@@ -160,12 +160,12 @@ function render(){
     const q=st.question,last=me&&me.last,ok=last&&last.pts>0;
     app.innerHTML=`<div class="result ${ok?'ok':'no'}">${ok?`<div class="big" style="color:#fff">Correct!</div><div class="pts">+${last.pts}</div>${last.first?'<p style="margin:8px 0 0;font-weight:800">First with the right answer!</p>':''}`
       :`<div class="big" style="color:#fff">${last&&last.k!=null?'Not quite':'No answer'}</div><p style="margin:0">The answer was <b>${esc(q.opts[q.ans])}</b>.</p>`}</div>
-      <section class="panel" style="margin-top:14px"><p style="margin:0;font-size:18px">${me?`You're in <b>${ord(st.rank)}</b> place with <b>${me.score}</b> points.`:''}</p>${q.fact?`<p class="muted" style="margin:8px 0 0">${esc(q.fact)}</p>`:''}<p class="muted" style="margin:8px 0 0">Next question coming up…</p></section>`;
+      <section class="panel" style="margin-top:14px"><p style="margin:0;font-size:18px">${me?`You're in <b>${ord(st.rank)}</b> place with <b>${me.score}</b> points.`:''}</p>${q.fact?`<p class="muted" style="margin:8px 0 0">${esc(q.fact)}</p>`:''}<p class="muted" style="margin:8px 0 0">Next question coming up…</p><button class="ghost" data-act="home" style="margin-top:12px">Back to main screen</button></section>`;
     return;
   }
   if(st.state==='end'){
     const top=st.board[0];
-    app.innerHTML=`<section class="panel" style="text-align:center"><p class="big">${top&&st.board.filter(b=>b.score===top.score).length>1?(me&&me.score===top.score?'You tied for first!':'It\'s a tie!'):me&&st.rank===1?'You win!':top?`${esc(top.name)} wins!`:'Game over'}</p>${me?`<p style="font-size:20px;margin:0">You finished <b>${ord(st.rank)}</b> with <b>${me.score}</b> points.</p>`:''}<p class="muted">Thanks for playing! Stay on this page if the host starts another round.</p></section>`;
+    app.innerHTML=`<section class="panel" style="text-align:center"><p class="big">${top&&st.board.filter(b=>b.score===top.score).length>1?(me&&me.score===top.score?'You tied for first!':'It\'s a tie!'):me&&st.rank===1?'You win!':top?`${esc(top.name)} wins!`:'Game over'}</p>${me?`<p style="font-size:20px;margin:0">You finished <b>${ord(st.rank)}</b> with <b>${me.score}</b> points.</p>`:''}<p class="muted">Thanks for playing! Stay here if the host plays again with the same players, or go back to enter a new code.</p><button class="ghost" data-act="home" style="margin-top:12px">Back to main screen</button></section>`;
   }
 }
 async function refresh(){
@@ -196,6 +196,7 @@ document.addEventListener('submit',async e=>{
 });
 document.addEventListener('click',async e=>{
   if(e.target.closest('[data-act=rename]')){editing=true;render();return}
+  if(e.target.closest('[data-act=home]')){code='';st=null;err='';lastKey='';picked=null;editing=false;history.replaceState(null,'',location.pathname);render();return}
   const b=e.target.closest('.pick');if(!b||b.disabled||!st)return;
   const k=+b.dataset.k,ms=Math.round(performance.now()-shownAt);
   picked=k;render();sending=true;
