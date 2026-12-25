@@ -155,6 +155,13 @@ a.btn.small{padding:7px 10px;font-size:13px}
 .votes{margin-left:auto;font:700 12px var(--mono);color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
 .chip.on .votes{color:var(--go)}
 .votebox{margin-bottom:12px}
+.segwrap{display:flex;flex-direction:column;gap:6px;width:100%}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;width:100%}
+.seg button{flex:1;border:0;border-radius:0;background:var(--surface);color:var(--ink);font-size:14px;padding:11px 8px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.chip.mine{border-color:var(--flag);border-style:dashed}
+.chip.mine .badge{background:var(--flag);border:0;color:#14161d}
 .siginfo{overflow-wrap:anywhere}
 .dragghost{position:fixed;left:0;top:0;z-index:60;pointer-events:none;background:var(--ink);color:var(--bg);font-weight:700;padding:8px 12px;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 body.dragging,body.dragging *{user-select:none;-webkit-user-select:none;cursor:grabbing}
@@ -315,7 +322,7 @@ let hostKey=lsGet(HKEY)||'', hostToken=lsGet(TKEY)||'';
 let canWrite=false, keyConfigured=null, apiOk=null;
 let LIST=null, listLoading=false;
 let saveState='idle', saveTimer=null, pollTimer=null, toastTimer=null, wakeLock=null, beatTimer=null;
-const ui={sel:{main:null,lb:null,gf:null},hostOpen:false,hostMsg:'',holder:null,delConfirm:null,sort:'rank',res:{},setOpen:false};
+const ui={tapMode:'vote',sel:{main:null,lb:null,gf:null},hostOpen:false,hostMsg:'',holder:null,delConfirm:null,sort:'rank',res:{},setOpen:false};
 
 function defCfg(){return{mode:'play',size:4,adv:2,avg:2,races:4,points:DEF_POINTS.slice(),lb:'off',gf:'reset',noRematch:true}}
 function normalize(d){
@@ -708,18 +715,20 @@ function heatCard(b,r,ri,h,hi,live){
   if(live)cupl=`<div class="cupline"><input data-act="cup" data-b="${b}" data-r="${ri}" data-h="${hi}" value="${esc(h.cup||'')}" maxlength="40" placeholder="Notes (optional)" aria-label="Notes for ${heatLabel(r,hi,b)}" autocomplete="off"></div>`;
   else if(h.cup)cupl=`<span class="cup">${esc(h.cup)}</span>`;
   const gfHint=b==='gf'?(r.gfGame===2?'Winner of this game is the champion.':S.cfg.gf==='one'?'Winner is the champion.':`${esc(P(r.wbId).name)} is unbeaten and only has to win once. ${esc(P(r.lbId).name)} has one loss: if they win this, a second game decides it.`):'';
-  const hint=live&&VOTE()&&b==='main'?`<div class="hint">${r.voting==='open'?'Votes come in live. Close voting to move the top vote-getters on, or tap to choose yourself.':r.voting==='closed'?'Voting is closed. Tap to change who moves on.':'Open voting above, or tap to choose yourself.'}</div>`:live&&b==='gf'?`<div class="hint">${gfHint}</div>`:live?`<div class="hint">${isFinal(r)?'Tap the winner. If more than one player should move on, tap them too (or raise Advance) and this becomes another round.':r.final?'This game sends more than one player on, so another round follows. Set Advance to 1 to make it the Final.':'Tap everyone who advances. Drag ⠿ to move a player; drop on a player to swap.'}</div>`:'';
+  const hint=live&&VOTE()&&b==='main'?`<div class="hint">${r.voting==='open'?(ui.tapMode==='vote'?'Tap to cast your vote. Close voting to move the top vote-getters on.':'Override is on: tap to move a contender on directly.'):r.voting==='closed'?'Voting is closed. Tap to change who moves on.':'Open voting above, or tap to choose yourself.'}</div>`:live&&b==='gf'?`<div class="hint">${gfHint}</div>`:live?`<div class="hint">${isFinal(r)?'Tap the winner. If more than one player should move on, tap them too (or raise Advance) and this becomes another round.':r.final?'This game sends more than one player on, so another round follows. Set Advance to 1 to make it the Final.':'Tap everyone who advances. Drag ⠿ to move a player; drop on a player to swap.'}</div>`:'';
   const vc=b==='main'?voteCounts(r,ri,hi):null;
+  const myPick=VOTE()&&b==='main'&&isCur&&r.voting==='open'?hostPicks(ri)[hi]:null;
   const chips=h.players.map(id=>{
     const rank=h.adv.indexOf(id),on=rank>=0,p=P(id);
-    const badge=on?(isFinal(r)?'WIN':'ADV'):(isCur?(b==='gf'&&!h.adv.length?(id===r.wbId?'0 L':'1 L'):''):'OUT');
+    const mine=myPick===id;
+    const badge=on?(isFinal(r)?'WIN':'ADV'):mine?'VOTE':(isCur?(b==='gf'&&!h.adv.length?(id===r.wbId?'0 L':'1 L'):''):'OUT');
     let mv='';
     if(live){
       const opts=r.final?'':r.heats.map((x,j)=>(j===hi||x.players.length>=S.cfg.size)?'':`<option value="h:${j}">Move to ${heatLabel(r,j,b)}</option>`).join('')+`<option value="new">Move to a new game</option>`;
       mv=`<select class="mv" data-act="move" data-b="${b}" data-p="${id}" aria-label="More for ${esc(p.name)}"><option value="">⋯</option>${opts}<option value="wd">Withdraw ${esc(p.name)}</option></select>`;
     }
     const grip=live&&!r.final?`<span class="grip" data-p="${id}" data-b="${b}" title="Drag to another game" aria-hidden="true">⠿</span>`:'';
-    return `<div class="chip${on?' on':(!isCur?' lost':'')}" data-pid="${id}">${grip}<button class="pick" data-act="pick" data-b="${b}" data-r="${ri}" data-h="${hi}" data-p="${id}"${live?'':' disabled'}><span class="badge">${badge}</span><span class="nm">${esc(p.name)}</span>${vc?`<span class="votes">${vc[id]||0} vote${(vc[id]||0)===1?'':'s'}</span>`:''}</button>${mv}</div>`;
+    return `<div class="chip${on?' on':(!isCur?' lost':'')}${mine?' mine':''}" data-pid="${id}">${grip}<button class="pick" data-act="pick" data-b="${b}" data-r="${ri}" data-h="${hi}" data-p="${id}"${live?'':' disabled'}><span class="badge">${badge}</span><span class="nm">${esc(p.name)}</span>${vc?`<span class="votes">${vc[id]||0} vote${(vc[id]||0)===1?'':'s'}</span>`:''}</button>${mv}</div>`;
   }).join('');
   const full=live&&!r.final&&h.players.length>=S.cfg.size?' full':'';
   return `<article class="heat${full}" data-b="${b}" data-hi="${hi}"><header><h3>${heatLabel(r,hi,b)}</h3>${ct}</header>${cupl}${hint}${chips||'<div class="hint">Empty game</div>'}</article>`;
@@ -814,7 +823,11 @@ function voteBoxHTML(r,ri,live){
     const info=`<div class="siginfo"><div><strong>Voting is open</strong>${voters!=null?` · ${voters} voted so far`:''}${crew?` · ${crew}`:''}</div>
       <div class="muted" style="font-size:13px">Scan to vote, or copy the link and share it.</div>
       <div class="row">${live?'<button class="primary small" data-act="vote-close">Close voting</button>':''}<button class="small" data-act="vote-copy">Copy link</button><a class="btn small" href="${esc(voteUrl())}" target="_blank" rel="noopener">Open ballot</a></div></div>`;
-    return `<div class="sigpanel votebox"><div class="sigbody">${qr}${info}</div></div>`;
+    const seg=live?`<div class="seg" role="group" aria-label="What tapping a contender does">
+      <button data-act="tapmode" data-m="vote" class="${ui.tapMode==='vote'?'on':''}" aria-pressed="${ui.tapMode==='vote'}">Cast my vote</button>
+      <button data-act="tapmode" data-m="override" class="${ui.tapMode==='override'?'on':''}" aria-pressed="${ui.tapMode==='override'}">Override who moves on</button></div>
+      <div class="muted" style="font-size:13px">${ui.tapMode==='vote'?'Tapping a contender counts as your one vote, like everyone else.':'Tapping a contender moves them on directly, whatever the votes say.'}</div>`:'';
+    return `<div class="sigpanel votebox"><div class="sigbody">${qr}${info}</div>${seg?`<div class="segwrap">${seg}</div>`:''}</div>`;
   }
   if(r.voting==='closed')return `<div class="sigpanel votebox"><div><strong>Voting closed</strong>${voters!=null?` · ${voters} voted`:''}${crew?` · ${crew}`:''}</div>${live?'<button class="small ghost" data-act="vote-reopen">Reopen voting</button>':''}</div>`;
   if(!live)return `<div class="sigpanel votebox"><div class="sigbody"><div class="sigqr">${qrSvg(voteUrl())}</div><div class="siginfo"><strong>Join the voting crew</strong><div class="muted">Scan to get a ballot. Voting for this round hasn't opened yet.</div></div></div></div>`;
@@ -823,6 +836,14 @@ function voteBoxHTML(r,ri,live){
     <div><strong>Voting crew</strong>${crew?` · ${crew}`:''}</div>
     <div class="muted" style="font-size:13px">Latecomers can still scan to join. When you open voting, everyone picks a favorite in each matchup; counts stay hidden from voters until you close it.</div>
     <div class="row"><button class="primary" data-act="vote-open">Open voting</button><button class="small" data-act="vote-copy">Copy link</button></div></div></div></div>`;
+}
+const hostVoter=()=>{let v=lsGet('tm-voter');if(!v||!/^[a-z0-9]{8,40}$/.test(v)){v=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('');lsSet('tm-voter',v)}return v};
+function hostPicks(ri){try{return JSON.parse(lsGet(`tm-ballot-${S.id}-${ri}`))||{}}catch(e){return{}}}
+async function castHostVote(ri,hi,pid){
+  const picks=hostPicks(ri);picks[hi]=pid;lsSet(`tm-ballot-${S.id}-${ri}`,JSON.stringify(picks));render();
+  try{await api('/vote',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({t:S.id,r:ri,voter:hostVoter(),picks})});
+    toast(`Your vote: ${P(pid).name}`);ui.tally=null;await voteTick()}
+  catch(e){toast(e.message||'Your vote was not saved. Try again.')}
 }
 // Host: refresh the crew count (setup or a live voting tournament) and, while a round's voting
 // is open, the live tally, every 3 seconds.
@@ -856,6 +877,7 @@ async function closeVoting(){
     r.voting='closed';
     r.heats.forEach((h,hi)=>{
       const c=counts[hi]||{};h.votes={};h.players.forEach(id=>h.votes[id]=c[id]||0);
+      if(h.ovr&&h.adv.length)return; // the host overrode this matchup while voting was open
       const order=h.players.slice().sort((a,b)=>h.votes[b]-h.votes[a]),t=target(r,h);
       if(order[t]!==undefined&&h.votes[order[t-1]]===h.votes[order[t]]){
         const cut=h.votes[order[t-1]];h.adv=order.filter(id=>h.votes[id]>cut);ties.push(heatLabel(r,hi,'main'));
@@ -1279,9 +1301,10 @@ document.addEventListener('click',e=>{
     case'start':start();break;
     case'paste':{const lines=$('#s-paste').value.split(/\r?\n|,/).map(s=>s.trim()).filter(Boolean);if(lines.length<2){toast('Paste at least 2 names');break}draft.names=lines.slice(0,128);draft.count=draft.names.length;saveDraft();render();break}
     case'pick':{const [r,h]=heatAt(el);
+      if(VOTE()&&el.dataset.b==='main'&&r===cur()&&r.voting==='open'&&ui.tapMode==='vote'){castHostVote(S.rounds.length-1,+el.dataset.h,pid);break}
       if(!h.adv.includes(pid)&&h.players.length>1&&h.adv.length+1>=h.players.length){toast('At least one player in each game has to be knocked out.');break}
       const gfBefore=S.gf.length;
-      commit(()=>{const i=h.adv.indexOf(pid);if(i>=0)h.adv.splice(i,1);else h.adv.push(pid);if(h.adv.length)h.n=h.adv.length;else if(r.final)delete h.n;if(el.dataset.b==='gf')syncGf()});
+      commit(()=>{const i=h.adv.indexOf(pid);if(i>=0)h.adv.splice(i,1);else h.adv.push(pid);if(VOTE()&&r.voting==='open')h.ovr=true;if(h.adv.length)h.n=h.adv.length;else if(r.final)delete h.n;if(el.dataset.b==='gf')syncGf()});
       if(el.dataset.b==='gf'&&S.gf.length>gfBefore){ui.sel.gf=null;render();toast(`${P(pid).name} forces a second game. Winner takes the tournament.`,true);scrollToFirstGame('gf')}
       if(!isFinal(r))scrollToGame(el.dataset.b,+el.dataset.h,true);
       if(el.dataset.b==='gf'){const c=champ();if(c&&c[0]===pid)toast(`${P(pid).name} wins the tournament`,true)}
@@ -1294,6 +1317,7 @@ document.addEventListener('click',e=>{
     case'vote-close':closeVoting();break;
     case'vote-reopen':{const r=cur();if(!r)break;commit(()=>{r.voting='open'},'Voting reopened');break}
     case'crew-copy':{const u=voteUrlFor(draft.tid);try{navigator.clipboard.writeText(u).then(()=>toast('Link copied'),()=>toast(u))}catch(err){toast(u)}break}
+    case'tapmode':ui.tapMode=el.dataset.m==='override'?'override':'vote';render();break;
     case'vote-copy':{const u=voteUrl();try{navigator.clipboard.writeText(u).then(()=>toast('Link copied'),()=>toast(u))}catch(err){toast(u)}break}
     case'gfdraw':{const wb=wbChamp(),lbc=lbState().champ;if(!wb||!lbc)break;
       ui.sel.gf=null;commit(()=>{S.gf=[gfRound(wb,lbc,1)]},'Grand final drawn');scrollToFirstGame('gf');break}
