@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Play Movie Trivia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Limelight&family=Archivo:wght@400;600;800&display=swap">
+<style>
+
+:root{color-scheme:dark;--bg:#4a0b16;--bg2:#2a0510;--ink:#fff6ee;--mute:#f3cfc8;--card:#fffaf5;--cardink:#1d1013;--gold:#ffcf33;--red:#c8102e;--ok:#26b36b;--bad:#e5484d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;
+  background:repeating-linear-gradient(90deg,#55101d 0 34px,#430a15 34px 52px,#4d0d19 52px 80px),var(--bg)}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:10px 18px;font-weight:700}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input{font:inherit;font-size:16px;border-radius:10px;border:2px solid #0000;padding:10px 12px;min-height:44px;background:#fff;color:var(--cardink)}
+.wrap{max-width:1000px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-right)) 140px max(16px,env(safe-area-inset-left))}
+.marquee{position:relative;margin:6px auto 18px;max-width:640px;padding:18px 22px;border-radius:14px;text-align:center;
+  background:linear-gradient(#1b0a0e,#2b0e14);border:6px solid #1b0a0e;
+  box-shadow:0 0 0 3px var(--gold),0 14px 30px #0008}
+.marquee::before,.marquee::after{content:"";position:absolute;left:10px;right:10px;height:8px;
+  background:radial-gradient(circle,#fff3b0 0 2.5px,#ffcf33 3px,#0000 4px) 0 0/18px 8px repeat-x}
+.marquee::before{top:4px}.marquee::after{bottom:4px}
+h1{font:400 clamp(32px,7vw,52px)/1.05 Limelight,Georgia,serif;margin:6px 0 4px;color:var(--gold)}
+.marquee p{margin:0;color:var(--mute)}
+h2{font:400 26px/1.1 Limelight,Georgia,serif;margin:0 0 10px;color:var(--gold)}
+.panel{background:#2a0610d9;border:1px solid #ffffff1f;border-radius:16px;padding:18px;margin-bottom:16px}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+.lvl{background:#ffffff12;color:var(--ink);text-align:left;border:2px solid #ffffff26;padding:14px;display:flex;flex-direction:column;gap:2px}
+.lvl b{font-size:18px}.lvl small{color:var(--mute);font-weight:400;font-size:14px}
+.lvl[aria-pressed=true]{background:var(--gold);color:#241104;border-color:var(--gold)}
+.lvl[aria-pressed=true] small{color:#4a2b06}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.seg{display:inline-flex;border-radius:12px;overflow:hidden;border:2px solid #ffffff2e}
+.seg button{border-radius:0;background:#0000;color:var(--ink);padding:8px 14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--cardink)}
+.players{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.pl{display:flex;gap:8px;align-items:center}
+.pl input{flex:1}
+.dot{width:18px;height:18px;border-radius:50%;flex:none;box-shadow:0 0 0 2px #0004}
+.ghost{background:#ffffff1a;color:var(--ink)}
+.go{background:var(--gold);color:#241104;font-size:20px;padding:14px 28px}
+.check{display:flex;gap:8px;align-items:center;min-height:44px}
+.check input{width:22px;height:22px;min-height:0}
+.muted{color:var(--mute)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.badge{display:inline-block;padding:4px 12px;border-radius:999px;background:var(--gold);color:#241104;font-weight:800;font-size:14px}
+.card{background:var(--card);color:var(--cardink);border-radius:18px;padding:clamp(16px,3vw,28px);box-shadow:0 18px 40px #0007}
+.q{font:800 clamp(21px,3.4vw,30px)/1.25 Archivo,system-ui,sans-serif;margin:6px 0 16px}
+.timer{height:10px;border-radius:9px;background:#00000014;overflow:hidden;margin-bottom:14px}
+.timer i{display:block;height:100%;background:var(--red);width:100%}
+.opts{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.opt{display:flex;gap:12px;align-items:center;text-align:left;background:#f1e6e0;color:var(--cardink);font-size:18px;padding:14px;border:3px solid #0000}
+.opt .k{flex:none;width:32px;height:32px;border-radius:8px;background:#1d1013;color:#fff;display:grid;place-items:center;font-size:15px}
+.opt:disabled{cursor:default}
+.opt.live{border-color:var(--who,#1d1013);background:#fff}
+.opt.right{background:var(--ok);color:#fff;border-color:var(--ok)}
+.opt.right .k{background:#fff;color:var(--ok)}
+.opt.wrong{background:var(--bad);color:#fff;text-decoration:line-through}
+.status{margin:14px 0 0;font-weight:700;font-size:18px;min-height:27px}
+.fact{margin:8px 0 0;color:#5b4248}
+.next{margin-top:14px;background:var(--cardink);color:#fff}
+.score{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
+.chip{display:flex;align-items:center;gap:8px;background:#ffffff14;border-radius:999px;padding:6px 12px;font-weight:700}
+.chip span{color:var(--gold)}
+.buzz{position:fixed;left:0;right:0;bottom:0;display:grid;gap:8px;padding:10px max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));background:#1b070cf0;border-top:2px solid var(--gold)}
+.buzz[hidden]{display:none}
+body.playing .marquee{display:none}
+@media(max-width:600px){.opt{font-size:17px;padding:10px 12px}.q{margin:4px 0 12px}.bz{min-height:64px}}
+.bz{min-height:76px;border-radius:16px;color:#1d1013;font-size:18px;line-height:1.15;box-shadow:inset 0 -6px 0 #0003;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.bz small{display:block;font-weight:600;font-size:13px;opacity:.75}
+.bz:disabled{opacity:.3;filter:grayscale(.6)}
+.bz.won{outline:4px solid #fff;outline-offset:-4px}
+.podium{display:flex;gap:10px;align-items:flex-end;justify-content:center;margin:10px 0 18px}
+.pod{flex:1;max-width:180px;text-align:center}
+.pod .bar{border-radius:12px 12px 0 0;display:grid;place-items:start center;padding-top:10px;font:400 32px Limelight,Georgia,serif;color:#1d1013}
+.pod b{display:block;overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid #ffffff1f}
+th{color:var(--mute);font-weight:600}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.how{margin:0;padding-left:20px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@keyframes pop{from{transform:scale(.96)}to{transform:none}}
+.card{animation:pop .18s ease-out}
+
+.wrap{padding-bottom:30px;max-width:560px}
+.marquee{padding:10px 14px;margin-bottom:14px}
+.marquee h1{font-size:30px}
+.big{font:400 clamp(30px,9vw,44px)/1.1 Limelight,Georgia,serif;color:var(--gold);margin:0 0 6px}
+.ans{display:grid;gap:10px}
+.pick{display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:#fff;font-size:20px;min-height:72px;padding:12px 14px;border-radius:16px;box-shadow:inset 0 -6px 0 #0003;touch-action:manipulation}
+.pick .k{flex:none;width:36px;height:36px;border-radius:10px;background:#0003;display:grid;place-items:center;font-size:18px}
+.k0{background:#d6223a}.k1{background:#1f6fd1}.k2{background:#b98500}.k3{background:#21944e}
+.pick:disabled{opacity:.35}
+.pick.mine{opacity:1;outline:4px solid #fff;outline-offset:-4px}
+.qtext{font:800 21px/1.3 Archivo,system-ui,sans-serif;margin:0 0 14px}
+.result{border-radius:18px;padding:22px;text-align:center;color:#fff}
+.result.ok{background:var(--ok)}.result.no{background:#6b1a26}
+.result .pts{font:400 48px/1 Limelight,Georgia,serif}
+.err{color:#ffb4b4;font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="marquee"><h1>Movie trivia showdown</h1></header>
+  <main id="app"><p class="muted">Loading…</p></main>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+const ord=n=>{const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])};
+let pid=lsGet('mts-pid');if(!pid||!/^[a-z0-9]{8,40}$/.test(pid)){pid=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('');lsSet('mts-pid',pid)}
+let code=(new URLSearchParams(location.search).get('g')||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);
+let st=null,err='',lastKey='',shownAt=0,sending=false,picked=null,editing=false,timer=null;
+
+async function api(path,opts={}){
+  const res=await fetch('/api/trivia/'+path,Object.assign({cache:'no-store',headers:{'content-type':'application/json'}},opts));
+  const b=await res.json().catch(()=>({}));
+  if(!res.ok){const e=new Error(b.error||'No connection. Trying again…');e.status=res.status;e.body=b;throw e}
+  return b;
+}
+function codeHTML(){
+  return `<section class="panel"><h2>Enter the game code</h2><p class="muted" style="margin-top:0">It's the four letters on the big screen.</p>
+    <form id="codeform" class="row"><input id="code" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="ABCD" style="flex:1;text-transform:uppercase;font-size:24px;letter-spacing:.2em" value="${esc(code)}"><button class="go" type="submit">Go</button></form>
+    ${err?`<p class="err">${esc(err)}</p>`:''}</section>`;
+}
+function nameHTML(){
+  const saved=lsGet('mts-name')||'';
+  return `<section class="panel"><h2>What's your name?</h2><p class="muted" style="margin-top:0">It shows on the big screen.</p>
+    <form id="nameform" class="row"><input id="name" maxlength="18" autocomplete="nickname" placeholder="Your name" value="${esc(saved)}" style="flex:1"><button class="go" type="submit">Join</button></form>
+    ${err?`<p class="err">${esc(err)}</p>`:''}</section>`;
+}
+function render(){
+  const app=$('app');
+  if(!code){app.innerHTML=codeHTML();return}
+  if(!st){app.innerHTML=err?codeHTML():'<p class="muted">Finding your game…</p>';return}
+  const me=st.you;
+  if(me&&me.removed){app.innerHTML=`<section class="panel"><h2>You're out of this game</h2><p class="muted">The host removed you. Ask them if that was a mistake.</p></section>`;return}
+  if(editing||(!me&&!st.joinedName)){app.innerHTML=nameHTML();const n=$('name');if(n&&!n.value)n.focus();return}
+  const name=me?me.name:st.joinedName,dot=me?`<i class="dot" style="background:${esc(me.color)};display:inline-block;vertical-align:-2px;margin-right:6px"></i>`:'';
+  const errLine=err?`<p class="err">${esc(err)}</p>`:'';
+  if(st.state==='lobby'){app.innerHTML=`<section class="panel"><p class="big">You're in!</p><p style="font-size:20px;margin:0 0 8px">${dot}<b>${esc(name)}</b></p><p class="muted">Watch the big screen. The questions show up here when the game starts.</p><button class="ghost" data-act="rename">Change my name</button></section>${errLine}`;return}
+  if(st.state==='question'){
+    const q=st.question,left=Math.max(0,st.secs-(performance.now()-shownAt)/1000),mine=picked!=null?picked:st.mine;
+    app.innerHTML=`<div class="top"><span class="badge">${q.pts} pts</span><span>Question ${st.qi+1} of ${st.total}</span><b><span id="secs">${Math.ceil(left)}</span>s</b></div>
+      <div class="timer"><i id="tbar" style="width:${left/st.secs*100}%;background:var(--gold)"></i></div>
+      <p class="qtext">${esc(q.q)}</p>
+      <div class="ans">${q.opts.map((o,i)=>`<button class="pick k${i}${mine===i?' mine':''}" data-k="${i}" ${mine!=null||left<=0?'disabled':''}><span class="k">${'ABCD'[i]}</span><span>${esc(o)}</span></button>`).join('')}</div>
+      <p class="status" role="status">${mine!=null?`Locked in ${'ABCD'[mine]}. Waiting for the answer…`:left<=0?'Time\'s up!':''}</p>${errLine}`;
+    return;
+  }
+  if(st.state==='reveal'){
+    const q=st.question,last=me&&me.last,ok=last&&last.pts>0;
+    app.innerHTML=`<div class="result ${ok?'ok':'no'}">${ok?`<div class="big" style="color:#fff">Correct!</div><div class="pts">+${last.pts}</div>${last.first?'<p style="margin:8px 0 0;font-weight:800">First with the right answer!</p>':''}`
+      :`<div class="big" style="color:#fff">${last&&last.k!=null?'Not quite':'No answer'}</div><p style="margin:0">The answer was <b>${esc(q.opts[q.ans])}</b>.</p>`}</div>
+      <section class="panel" style="margin-top:14px"><p style="margin:0;font-size:18px">${me?`You're in <b>${ord(st.rank)}</b> place with <b>${me.score}</b> points.`:''}</p>${q.fact?`<p class="muted" style="margin:8px 0 0">${esc(q.fact)}</p>`:''}<p class="muted" style="margin:8px 0 0">Next question coming up…</p></section>`;
+    return;
+  }
+  if(st.state==='end'){
+    const top=st.board[0];
+    app.innerHTML=`<section class="panel" style="text-align:center"><p class="big">${top&&st.board.filter(b=>b.score===top.score).length>1?(me&&me.score===top.score?'You tied for first!':'It\'s a tie!'):me&&st.rank===1?'You win!':top?`${esc(top.name)} wins!`:'Game over'}</p>${me?`<p style="font-size:20px;margin:0">You finished <b>${ord(st.rank)}</b> with <b>${me.score}</b> points.</p>`:''}<p class="muted">Thanks for playing! Stay on this page if the host starts another round.</p></section>`;
+  }
+}
+async function refresh(){
+  if(!code||sending)return;
+  try{
+    st=await api(`state?code=${code}&pid=${pid}`);
+    if(err&&!/name|full|removed/i.test(err))err='';
+    const key=`${st.state}:${st.qi}`;
+    if(key!==lastKey){lastKey=key;picked=null;err='';if(st.state==='question')shownAt=performance.now()-Math.min(st.elapsed||0,1500);render()}
+    else if((st.state!=='question'||editing)&&!(document.activeElement&&document.activeElement.tagName==='INPUT'))render();
+  }catch(e){if(e.status===410||e.status===400){err=e.message;st=null;if(e.status===410)code='';render()}}
+}
+setInterval(()=>{
+  if(!st||st.state!=='question')return;
+  const left=Math.max(0,st.secs-(performance.now()-shownAt)/1000);
+  const b=$('tbar');if(b)b.style.width=(left/st.secs*100)+'%';
+  const s=$('secs');if(s)s.textContent=Math.ceil(left);
+  if(left<=0&&st.mine==null&&picked==null&&!document.querySelector('.pick:disabled'))render();
+},200);
+document.addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(e.target.id==='codeform'){code=($('code').value||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);err='';history.replaceState(null,'',`?g=${code}`);render();refresh()}
+  if(e.target.id==='nameform'){
+    const name=$('name').value.trim();if(!name){err='Type your name to join.';render();return}
+    try{await api('join',{method:'POST',body:JSON.stringify({code,pid,name})});lsSet('mts-name',name);err='';editing=false;await refresh();render()}
+    catch(x){err=x.message;render()}
+  }
+});
+document.addEventListener('click',async e=>{
+  if(e.target.closest('[data-act=rename]')){editing=true;render();return}
+  const b=e.target.closest('.pick');if(!b||b.disabled||!st)return;
+  const k=+b.dataset.k,ms=Math.round(performance.now()-shownAt);
+  picked=k;render();sending=true;
+  try{await api('answer',{method:'POST',body:JSON.stringify({code,pid,qi:st.qi,k,ms})});err=''}
+  catch(x){if(!x.body||!x.body.locked){picked=null;err=x.message}}
+  sending=false;render();
+});
+render();refresh();setInterval(()=>{if(!document.hidden)refresh()},1000);
+}
+</script>
+</body>
+</html>
