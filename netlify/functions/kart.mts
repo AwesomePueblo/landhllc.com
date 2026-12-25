@@ -13,6 +13,8 @@
 // GET    /api/kart/votes?t=ID&r=N   vote counts (the host while voting is open; anyone after)
 // POST   /api/kart/crew   join a voting tournament's crew: { t, voter } (works before it starts)
 // GET    /api/kart/crew?t=ID   how many are in the crew
+// POST   /api/kart/speak  make a movie-voice announcement clip with ElevenLabs: { text } (host only)
+// GET    /api/kart/speak?h=HASH   a saved announcement clip (anyone; 202 while it does not exist yet)
 //
 // Only one device can host at a time. A device becomes host by sending the
 // passcode (x-kart-key, must match the KART_ADMIN_KEY environment variable)
@@ -188,6 +190,50 @@ async function crewCount(s: ReturnType<typeof store>, t: string) {
   const { blobs } = await s.list({ prefix: crewPrefix(t) });
   return blobs.length;
 }
+// Movie-voice announcements. The host's device asks for a clip once (it spends ElevenLabs
+// credits); the clip is saved under the SHA-256 of its text, so every device that wants to play
+// the same announcement fetches the saved copy. Needs ELEVENLABS_API_KEY in the site's settings.
+const DEFAULT_VOICE = "JJCR1UICgHnHljtvu5uF"; // "Don": a deep movie-trailer voice from the ElevenLabs library
+const voiceId = () => Netlify.env.get("ELEVENLABS_VOICE_ID") || DEFAULT_VOICE;
+const clipKey = (h: string) => `a/${voiceId()}/${h}`;
+const sha256hex = (t: string) => createHash("sha256").update(t).digest("hex");
+
+async function speakRoute(req: Request, s: ReturnType<typeof store>) {
+  if (req.method === "GET") {
+    const h = String(new URL(req.url).searchParams.get("h") || "");
+    if (!/^[0-9a-f]{64}$/.test(h)) return json({ error: "Not found" }, 400);
+    const clip = await s.get(clipKey(h), { type: "arrayBuffer" });
+    if (!clip) return json({ pending: true }, 202);
+    return new Response(clip, { headers: { "content-type": "audio/mpeg", "cache-control": "public, max-age=31536000, immutable" } });
+  }
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  const auth = keyStatus(req);
+  if (auth !== "ok") return json({ error: "Only the host can make announcements." }, 401);
+  const lock = (await s.get(LOCK_KEY, { type: "json" })) as Lock | null;
+  if (!holdsLock(lock, req)) return json({ error: "Another device is hosting." }, 409);
+  let body: any = {};
+  try { body = await req.json(); } catch { /* empty body */ }
+  const text = String(body.text || "").trim().slice(0, 400);
+  if (!text) return json({ error: "Nothing to say." }, 400);
+  const h = sha256hex(text);
+  if (await s.getMetadata(clipKey(h))) return json({ h });
+  const apiKey = Netlify.env.get("ELEVENLABS_API_KEY");
+  if (!apiKey) return json({ error: "The movie voice is not set up: ELEVENLABS_API_KEY is missing.", fallback: true }, 503);
+  const base = Netlify.env.get("ELEVENLABS_API_BASE") || "https://api.elevenlabs.io";
+  const res = await fetch(`${base}/v1/text-to-speech/${voiceId()}?output_format=mp3_44100_128`, {
+    method: "POST",
+    headers: { "xi-api-key": apiKey, "content-type": "application/json", accept: "audio/mpeg" },
+    body: JSON.stringify({ text, model_id: Netlify.env.get("ELEVENLABS_MODEL_ID") || "eleven_multilingual_v2" }),
+  });
+  if (!res.ok) {
+    const detail = (await res.text().catch(() => "")).slice(0, 300);
+    console.log("ElevenLabs error", res.status, detail);
+    return json({ error: `ElevenLabs refused the request (${res.status}).`, detail, fallback: true }, 502);
+  }
+  await s.set(clipKey(h), await res.arrayBuffer());
+  return json({ h });
+}
+
 async function crewRoute(req: Request, s: ReturnType<typeof store>) {
   const url = new URL(req.url);
   if (req.method === "GET") {
@@ -294,6 +340,7 @@ export default async (req: Request, context: Context) => {
   if (id === "vote") return voteRoute(req, s);
   if (id === "votes") return votesRoute(req, s);
   if (id === "crew") return crewRoute(req, s);
+  if (id === "speak") return speakRoute(req, s);
 
   if (req.method === "GET") {
     const auth = keyStatus(req);
