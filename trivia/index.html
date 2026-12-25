@@ -191,11 +191,11 @@ const LEVELS={
     ['Who composed the music for Jaws, Star Wars and Jurassic Park?','John Williams','Hans Zimmer','Danny Elfman','James Horner'],
     ['Which Jurassic Park dinosaur\'s name means roughly "swift thief"?','Velociraptor','Dilophosaurus','Gallimimus','Tyrannosaurus'],
     ['What is the name of the corporation in the Alien movies?','Weyland-Yutani','Cyberdyne Systems','Tyrell Corporation','Omni Consumer Products'],
-    ['Which movie ends with "Frankly, my dear, I don\'t give a damn"?','Gone with the Wind','Casablanca','Citizen Kane','The Philadelphia Story'],
+    ['Which movie has the line "Frankly, my dear, I don\'t give a damn"?','Gone with the Wind','Casablanca','Citizen Kane','The Philadelphia Story'],
     ['In Inception, what does Cobb use as his totem?','A spinning top','A chess piece','A loaded die','A coin','The top first belonged to his wife, Mal.'],
     ['Which Alfred Hitchcock movie has the famous shower scene?','Psycho','Vertigo','The Birds','Rear Window'],
     ['What is the first rule of Fight Club?','You do not talk about Fight Club','No shirts, no shoes','Only two guys to a fight','Fights go on as long as they have to'],
-    ['What was the first James Bond movie?','Dr. No','From Russia with Love','Goldfinger','Thunderball'],
+    ['What was the first official James Bond movie?','Dr. No','From Russia with Love','Goldfinger','Thunderball'],
     ['In WALL-E, what is the name of the giant spaceship where humans live?','The Axiom','The Nostromo','The Enterprise','Discovery One'],
     ['Which movie is set in the town of Hill Valley?','Back to the Future','Gremlins','E.T. the Extra-Terrestrial','The Goonies'],
     ['Who played young Vito Corleone in The Godfather Part II?','Robert De Niro','Marlon Brando','Al Pacino','James Caan'],
@@ -207,7 +207,7 @@ const LEVELS={
     ['Which movie was the first to win all five top Oscars (Picture, Director, Actor, Actress, Screenplay)?','It Happened One Night','One Flew Over the Cuckoo\'s Nest','The Silence of the Lambs','Gone with the Wind','Only Cuckoo\'s Nest and The Silence of the Lambs have done it since.'],
     ['In Back to the Future, how much power does the flux capacitor need?','1.21 gigawatts','2.1 gigawatts','12.1 gigawatts','1.12 gigawatts'],
     ['Which movie won the very first Oscar for Best Picture?','Wings','Sunrise','The Jazz Singer','Metropolis','It won at the first ceremony, in 1929.'],
-    ['Which 1927 movie is famous as the first feature-length talkie?','The Jazz Singer','Wings','The Broadway Melody','Steamboat Willie'],
+    ['Which 1927 movie is famous as the first feature film with spoken dialogue?','The Jazz Singer','Wings','The Broadway Melody','Steamboat Willie'],
     ['Who directed Seven Samurai?','Akira Kurosawa','Yasujirō Ozu','Hayao Miyazaki','Kenji Mizoguchi'],
     ['What was the first movie not in English to win Best Picture?','Parasite','Roma','Crouching Tiger, Hidden Dragon','Life Is Beautiful','It won at the 2020 ceremony.'],
     ['Who is the only person to win four Oscars for Best Actress?','Katharine Hepburn','Meryl Streep','Frances McDormand','Ingrid Bergman'],
@@ -217,7 +217,7 @@ const LEVELS={
     ['Who directed Spirited Away?','Hayao Miyazaki','Isao Takahata','Mamoru Hosoda','Satoshi Kon'],
     ['In 2001: A Space Odyssey, what song does HAL sing as he is shut down?','Daisy Bell','The Blue Danube','Moon River','Over the Rainbow','An IBM computer sang it in 1961, one of the first songs ever sung by a computer.'],
     ['What is the name of Quint\'s boat in Jaws?','The Orca','The Pequod','The Andrea Gail','The Nautilus'],
-    ['In Casablanca, which song does Sam play for Ilsa?','As Time Goes By','La Marseillaise','Moonlight Serenade','Night and Day'],
+    ['In Casablanca, which song does Ilsa ask Sam to play?','As Time Goes By','La Marseillaise','Moonlight Serenade','Night and Day'],
     ['What nickname did the crew give the mechanical shark in Jaws?','Bruce','Jaws','Steven','Chief','It was reportedly named after Steven Spielberg\'s lawyer.'],
     ['Who was the first Black actor to win the Oscar for Best Actor?','Sidney Poitier','Denzel Washington','James Earl Jones','Harry Belafonte','He won for Lilies of the Field.'],
     ['Who was the first woman to win the Oscar for Best Director?','Kathryn Bigelow','Chloé Zhao','Jane Campion','Sofia Coppola','She won for The Hurt Locker.'],
@@ -232,7 +232,155 @@ const LEVELS={
   ]},
 };
 
+const XMAS={
+  easy:{desc:"Easy. Holiday favorites the whole family knows.",qs:[
+    ["In Home Alone, where is the McCallister family flying when they leave Kevin behind?","Paris","London","Rome","New York"],
+    ["In Elf, what is the name of Will Ferrell's character?","Buddy","Jovie","Walter","Leon"],
+    ["In How the Grinch Stole Christmas, what is the name of the Grinch's dog?","Max","Rex","Spot","Buster"],
+    ["In A Christmas Story, what does Ralphie want for Christmas?","A Red Ryder BB gun","A new bike","A sled","A toy train"],
+    ["Which movie is about a boy defending his house from two burglars while his family is away?","Home Alone","Jingle All the Way","The Santa Clause","Elf"],
+    ["Which actor becomes Santa in The Santa Clause?","Tim Allen","Steve Martin","Chevy Chase","Vince Vaughn"],
+    ["In Elf, Buddy travels from the North Pole to which city?","New York City","Chicago","Boston","Los Angeles"],
+    ["What color is the Grinch?","Green","Red","Blue","Purple"],
+    ["In A Christmas Story, what does Flick get stuck to a frozen flagpole?","His tongue","His mitten","His scarf","His lunchbox"],
+    ["In The Nightmare Before Christmas, Jack Skellington is the Pumpkin King of which town?","Halloween Town","Christmas Town","Spook City","Ghost Hollow"],
+    ["In The Polar Express, what does the boy choose as the first gift of Christmas?","A bell from Santa's sleigh","A snow globe","A golden ticket","A teddy bear"],
+    ["In A Christmas Carol, what is Scrooge's first name?","Ebenezer","Jacob","Bob","Fred"],
+  ]},
+  medium:{desc:"Medium. Famous lines and the people behind them.",qs:[
+    ["In Elf, what are the four main food groups for elves?","Candy, candy canes, candy corn and syrup","Cookies, cocoa, candy and pie","Gingerbread, milk, candy and sprinkles","Sugar, frosting, fudge and marshmallows"],
+    ["In Home Alone (1990), what do the two burglars call themselves?","The Wet Bandits","The Night Bandits","The Sneaky Bandits","The Christmas Crooks"],
+    ["In Miracle on 34th Street, which department store hires Kris Kringle as its Santa?","Macy's","Sears","Bloomingdale's","Saks"],
+    ["In It's a Wonderful Life, what happens every time a bell rings?","An angel gets his wings","A child makes a wish","Santa reads a letter","A star falls"],
+    ["In It's a Wonderful Life, what is the name of George Bailey's guardian angel?","Clarence","Gabriel","Henry","Michael"],
+    ["In A Christmas Story, what prize does Ralphie's dad win?","A leg lamp","A bowling trophy","A turkey","A new furnace"],
+    ["In A Christmas Story, what is everyone's warning about the BB gun?","You'll shoot your eye out","You'll break a window","You'll hurt the dog","You'll scare the neighbors"],
+    ["In Elf, what is the name of the department store where Buddy works?","Gimbels","Macy's","Wanamaker's","FAO Schwarz"],
+    ["Who plays the Grinch in How the Grinch Stole Christmas (2000)?","Jim Carrey","Mike Myers","Robin Williams","Eddie Murphy"],
+    ["In The Polar Express, which actor voices the conductor?","Tom Hanks","Tim Allen","Robin Williams","Jim Carrey"],
+    ["In The Muppet Christmas Carol, who plays Bob Cratchit?","Kermit the Frog","Fozzie Bear","Gonzo","Rizzo the Rat"],
+    ["In White Christmas (1954), who sings the song “White Christmas”?","Bing Crosby","Frank Sinatra","Dean Martin","Perry Como"],
+    ["In Jingle All the Way, what toy is Arnold Schwarzenegger desperate to buy?","A Turbo-Man doll","A Buzz Lightyear","A Power Ranger","A Tickle Me Elmo"],
+    ["Who plays the TV executive Frank Cross in Scrooged?","Bill Murray","Chevy Chase","Steve Martin","Dan Aykroyd"],
+    ["In Gremlins, what must you never do to a mogwai after midnight?","Feed it","Give it a bath","Let it outside","Play it music"],
+    ["Who plays Jovie in Elf?","Zooey Deschanel","Amy Adams","Kristen Bell","Emma Stone"],
+    ["In The Polar Express, what word ends up punched into the boy's ticket?","Believe","Dream","Hope","Trust"],
+    ["In A Christmas Carol, what is the name of Scrooge's dead business partner?","Jacob Marley","Bob Cratchit","Mr. Fezziwig","Tiny Tim"],
+  ]},
+  hard:{desc:"Hard. Deep cuts for holiday movie experts.",qs:[
+    ["In Home Alone, what is the gangster movie Kevin plays to scare people off?","Angels with Filthy Souls","Angels with Dirty Faces","Guns of the City","Kiss Me Deadly","It was made up for Home Alone, as a send-up of the real 1938 film Angels with Dirty Faces."],
+    ["In Love Actually, Billy Mack's Christmas single is a remake of which song?","Love Is All Around","Last Christmas","Wonderful Christmastime","Stay Another Day"],
+    ["Who plays Buddy's father, Walter Hobbs, in Elf?","James Caan","Ed Asner","Bob Newhart","Peter Dinklage","Ed Asner plays Santa, and Bob Newhart plays Papa Elf."],
+    ["In It's a Wonderful Life, how much money goes missing from the Building and Loan?","$8,000","$5,000","$10,000","$800"],
+    ["In A Christmas Story, what does Ralphie's secret decoder message say?","Be sure to drink your Ovaltine","Eat your vegetables","Merry Christmas to all","Listen to your mother"],
+    ["In Home Alone, what do the neighborhood kids call Kevin's scary next-door neighbor?","Old Man Marley","Old Man Potter","Old Man Grimes","Old Man Hector"],
+    ["In Home Alone 2, what toy store does Kevin visit in New York?","Duncan's Toy Chest","FAO Schwarz","Toys R Us","Kringle's Toy Shop"],
+    ["In what year did the original Miracle on 34th Street come out?","1947","1951","1939","1955"],
+    ["Who directed The Nightmare Before Christmas?","Henry Selick","Wes Anderson","Chris Columbus","Robert Zemeckis","Tim Burton came up with the story and produced it."],
+    ["In Home Alone, what is the name of the pizza place Kevin orders from?","Little Nero's","Big Tony's","Luigi's","Pizza Palace"],
+    ["In The Santa Clause, what is the name of Scott Calvin's son?","Charlie","Bernard","Neal","Kevin"],
+    ["In White Christmas (1954), the inn the characters save is in which state?","Vermont","New Hampshire","Maine","Connecticut"],
+  ]},
+};
+const DIEHARD={
+  easy:{desc:"Easy. You've seen it every Christmas.",qs:[
+    ["Who plays John McClane?","Bruce Willis","Mel Gibson","Arnold Schwarzenegger","Sylvester Stallone"],
+    ["What is the name of the skyscraper where Die Hard takes place?","Nakatomi Plaza","Takagi Tower","Nakamura Center","Century Tower"],
+    ["In which city does Die Hard take place?","Los Angeles","New York","Chicago","Miami"],
+    ["What night does Die Hard take place on?","Christmas Eve","New Year's Eve","Thanksgiving","The Fourth of July"],
+    ["Who plays Hans Gruber?","Alan Rickman","Jeremy Irons","Gary Oldman","Ralph Fiennes"],
+    ["What is John McClane's job?","A New York City cop","An FBI agent","A firefighter","A security guard"],
+    ["What is McClane missing for most of the movie?","His shoes","His gun","His badge","His watch"],
+    ["What is the name of McClane's wife?","Holly","Karen","Jennifer","Lucy"],
+    ["What is McClane's famous catchphrase?","Yippee-ki-yay","Hasta la vista","Go ahead, make my day","I'll be back"],
+    ["What does Argyle drive McClane around in?","A limousine","A taxi","A bus","A pickup truck"],
+    ["Where is Hans Gruber from?","Germany","Russia","England","Austria"],
+  ]},
+  medium:{desc:"Medium. Names, lines and the little details.",qs:[
+    ["What last name does Holly use at Nakatomi?","Gennero","Takagi","Ellis","Powell"],
+    ["Who is the cop outside the building who keeps McClane going over the radio?","Sgt. Al Powell","Dwayne Robinson","Agent Johnson","Argyle"],
+    ["What is Al Powell buying at the convenience store when he gets the call?","Twinkies","Donuts","Hot dogs","Candy bars"],
+    ["What is the name of the limo driver?","Argyle","Ellis","Theo","Karl"],
+    ["Which member of Hans's crew is the computer expert who cracks the vault?","Theo","Karl","Tony","Fritz"],
+    ["What name does McClane give Hans over the radio?","Roy","Rambo","Duke","Butch","He says he was always partial to Roy Rogers."],
+    ["What does McClane write on a dead terrorist's sweatshirt?","Now I have a machine gun. Ho ho ho.","Merry Christmas from John","You're next, Hans","Santa's coming for you"],
+    ["What does McClane's seatmate on the plane tell him to do to get over the flight?","Make fists with his toes","Drink a glass of water","Lie on the floor","Stretch his arms"],
+    ["Which Nakatomi executive tries to make his own deal with Hans?","Ellis","Takagi","Harry","Theo"],
+    ["What is funny about the two FBI agents' names?","They're both named Johnson","They're Smith and Jones","They're both named Miller","They're Brown and Green"],
+    ["Who plays Sgt. Al Powell?","Reginald VelJohnson","Danny Glover","Carl Weathers","Morgan Freeman"],
+    ["At the end, what does McClane unclasp so Hans falls?","Holly's Rolex watch","Hans's belt","Holly's necklace","A rope"],
+    ["What is taped to McClane's back in the final showdown?","A pistol","A grenade","A radio","A knife"],
+    ["What does McClane tie around his waist before he jumps off the roof?","A fire hose","A rope","Christmas lights","An extension cord"],
+  ]},
+  hard:{desc:"Hard. For people who quote it all year.",qs:[
+    ["What is Hans Gruber really after?","$640 million in bearer bonds","$100 million in gold","A case of diamonds","Secret Nakatomi plans"],
+    ["Who plays Karl, the terrorist out for revenge?","Alexander Godunov","Dolph Lundgren","Rutger Hauer","Jürgen Prochnow","He was a ballet dancer before he acted."],
+    ["Die Hard is based on which novel?","Nothing Lasts Forever","The Detective","First Blood","Red Heat","Roderick Thorp wrote it in 1979."],
+    ["In what year did Die Hard come out?","1988","1986","1990","1984"],
+    ["What song is playing in the limo on the way to Nakatomi Plaza?","Christmas in Hollis","Jingle Bell Rock","Run Rudolph Run","Rockin' Around the Christmas Tree"],
+    ["Who directed Die Hard?","John McTiernan","Renny Harlin","Richard Donner","Tony Scott","Renny Harlin directed Die Hard 2."],
+    ["What opens the vault's last lock?","The FBI cutting the building's power","A code from Takagi","A key from Ellis","A bomb on the door"],
+    ["Why hasn't Al Powell fired his gun in years?","He accidentally shot a kid","He was badly hurt","He works a desk now","He failed his gun test"],
+    ["When Hans runs into McClane, he pretends to be a hostage. What name does he give?","Bill Clay","Bob Smith","Tom Jones","Jim Rhodes"],
+    ["Hans admires Takagi's suit. Who made it?","John Phillips, London","Armani","Brioni","Hugo Boss"],
+  ]},
+};
+const GRISWOLD={
+  easy:{desc:"Easy. Merry Christmas, Griswolds!",qs:[
+    ["Who plays Clark Griswold?","Chevy Chase","Steve Martin","Bill Murray","John Candy"],
+    ["What is the family's last name?","Griswold","Grisham","Gruber","Grimes"],
+    ["What does Cousin Eddie show up in?","An RV","A station wagon","A pickup truck","A minivan"],
+    ["Who plays Cousin Eddie?","Randy Quaid","Dennis Quaid","John Candy","Rick Moranis"],
+    ["What does Clark plan to build with his Christmas bonus?","A swimming pool","A hot tub","A new garage","A tree house"],
+    ["What does Clark get instead of a Christmas bonus?","A Jelly of the Month Club membership","A Fruit of the Month Club membership","A frozen turkey","A gift card"],
+    ["What animal jumps out of the Christmas tree?","A squirrel","A raccoon","A cat","A bird"],
+    ["Who does Cousin Eddie kidnap and bring to the house?","Clark's boss","The mailman","The neighbor","A police officer"],
+    ["Where does Clark get locked in while he hides the presents?","The attic","The basement","The garage","The car"],
+    ["What does Aunt Bethany wrap up as a gift?","Her cat","Her dentures","A fruitcake","A clock"],
+    ["What does Clark cover the outside of the house with?","Thousands of Christmas lights","Inflatable snowmen","Fake snow","Giant candy canes"],
+  ]},
+  medium:{desc:"Medium. You know Snots by name.",qs:[
+    ["How many lights does Clark put on the house?","25,000","10,000","50,000","100,000","He bragged they were imported Italian twinkle lights."],
+    ["What did Clark forget to bring to get the tree?","A saw","An ax","Gloves","Rope"],
+    ["What are the names of the yuppie neighbors?","Todd and Margo","Ted and Marge","Tom and Mary","Tim and Megan"],
+    ["What does Aunt Bethany recite when she's asked to say grace?","The Pledge of Allegiance","The Lord's Prayer","Twas the Night Before Christmas","The national anthem"],
+    ["What sets the Christmas tree on fire?","Uncle Lewis's cigar","A candle","Clark's lights","Eddie's lighter"],
+    ["What is the name of Cousin Eddie's dog?","Snots","Rocky","Bucky","Sparky"],
+    ["What does Clark put on his sled to make it go faster?","A silicone-based kitchen lubricant","Butter","Ski wax","Motor oil"],
+    ["What does Eddie empty into the storm drain?","His RV's toilet tank","Motor oil","A bowl of eggnog","Old paint"],
+    ["Clark and Eddie drink eggnog out of mugs shaped like what?","Moose heads","Santa Claus","Reindeer","Snowmen"],
+    ["Christmas Vacation is which movie in the Vacation series?","The third","The second","The fourth","The first"],
+    ["Who plays Audrey Griswold?","Juliette Lewis","Winona Ryder","Alicia Silverstone","Christina Applegate"],
+  ]},
+  hard:{desc:"Hard. Hallelujah, you know it cold.",qs:[
+    ["Who plays Rusty Griswold?","Johnny Galecki","Anthony Michael Hall","Ethan Embry","Jason Lively","He later starred in The Big Bang Theory."],
+    ["What is the name of Clark's boss?","Frank Shirley","Bill Lewis","Roger Ellis","Mr. Hammond"],
+    ["Who wrote Christmas Vacation?","John Hughes","Harold Ramis","Chris Columbus","Ivan Reitman"],
+    ["Who directed Christmas Vacation?","Jeremiah Chechik","Harold Ramis","John Hughes","Amy Heckerling","Harold Ramis directed the first Vacation, and Amy Heckerling directed European Vacation."],
+    ["In what year did Christmas Vacation come out?","1989","1987","1991","1985"],
+    ["What product is Clark working on to keep cereal from getting soggy?","A non-nutritive cereal varnish","A crunch coating","A milk shield","A soggy stopper"],
+    ["Why don't the lights come on when Clark first plugs them in?","A switch in the garage is turned off","A fuse blows","One bulb is out","A squirrel chewed a wire"],
+    ["What are the names of Cousin Eddie's kids at the house?","Rocky and Ruby Sue","Bobby and Sue Ellen","Billy and Mary Jo","Ricky and Lou Ann"],
+    ["Who plays Ellen Griswold?","Beverly D'Angelo","Diane Keaton","Mary Steenburgen","Catherine O'Hara"],
+  ]},
+};
+const LVL={easy:{name:'Popcorn',pts:100},medium:{name:'Matinee',pts:200},hard:{name:'Director\'s cut',pts:300},expert:{name:'Film buff',pts:500}};
+const PACKS={
+  classics:{name:'Movie classics',desc:'All-time favorites, from family films to Oscar history.',levels:LEVELS},
+  christmas:{name:'Christmas movies',desc:'Home Alone, Elf, A Christmas Story and more.',levels:XMAS},
+  diehard:{name:'Die Hard',desc:'Only Die Hard (1988). Yippee-ki-yay.',levels:DIEHARD},
+  griswold:{name:'Christmas Vacation',desc:'Only National Lampoon\'s Christmas Vacation (1989).',levels:GRISWOLD},
+};
 const ORDER=['easy','medium','hard','expert'];
+const packLevels=p=>ORDER.filter(k=>PACKS[p].levels[k]);
+function buildDeck(pack,level,count){
+  const P=PACKS[pack]||PACKS.classics,lvls=packLevels(pack in PACKS?pack:'classics');
+  const pick=(lv,n)=>shuffle(P.levels[lv].qs).slice(0,n).map(r=>{const opts=shuffle(r.slice(1,5));return{lv,q:r[0],opts,ans:opts.indexOf(r[1]),fact:r[5]||''}});
+  if(level!=='climb')return pick(lvls.includes(level)?level:lvls[0],count);
+  const per=Math.floor(count/lvls.length),extra=count%lvls.length;
+  return lvls.flatMap((lv,i)=>pick(lv,per+(i>=lvls.length-extra?1:0)));
+}
+
 const OPTC=['k0','k1','k2','k3'];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -241,16 +389,10 @@ const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
 const ord=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
 
-let cfg=Object.assign({level:'climb',count:12,secs:20,read:true,sound:true},JSON.parse(lsGet('mts-host-cfg')||'{}'));
+let cfg=Object.assign({pack:'classics',level:'climb',count:12,secs:20,read:true,sound:true},JSON.parse(lsGet('mts-host-cfg')||'{}'));
 let game=JSON.parse(lsGet('mts-host-game')||'null'); // {code, token}
 let st=null,poll=null,qShown=0,lastKey='',revealing=false,msg='';
 
-function buildDeck(level,count){
-  const pick=(lv,n)=>shuffle(LEVELS[lv].qs).slice(0,n).map(r=>{const opts=shuffle(r.slice(1,5));return{lv,q:r[0],opts,ans:opts.indexOf(r[1]),fact:r[5]||''}});
-  if(level!=='climb')return pick(level,count);
-  const per=Math.floor(count/4),extra=count%4;
-  return ORDER.flatMap((lv,i)=>pick(lv,per+(i>=4-extra?1:0)));
-}
 async function api(path,opts={}){
   const headers=Object.assign({'content-type':'application/json'},game&&game.token?{'x-trivia-host':game.token}:{});
   const res=await fetch('/api/trivia/'+path,Object.assign({cache:'no-store'},opts,{headers}));
@@ -275,15 +417,19 @@ function say(text){if(!cfg.read||!window.speechSynthesis)return;try{speechSynthe
 
 /* ---------- Views ---------- */
 function setupHTML(){
-  const lv=[...ORDER.map(k=>({k,name:LEVELS[k].name,desc:LEVELS[k].desc,pts:LEVELS[k].pts})),{k:'climb',name:'The full feature',desc:'All four levels in order, easy to expert.',pts:null}];
-  return `<section class="panel"><h2>Pick a level</h2><div class="grid">${lv.map(l=>`<button class="lvl" data-act="level" data-k="${l.k}" aria-pressed="${cfg.level===l.k}"><b>${esc(l.name)}</b><small>${esc(l.desc)}</small><small>${l.pts?`${l.pts} points a question`:'100 to 500 points a question'}</small></button>`).join('')}</div></section>
+  const C=cfg;
+  if(!(C.pack in PACKS))C.pack='classics';
+  const PL=packLevels(C.pack);if(C.level!=='climb'&&!PL.includes(C.level))C.level='climb';
+  const lv=[...PL.map(k=>({k,name:LVL[k].name,desc:PACKS[C.pack].levels[k].desc,pts:LVL[k].pts,n:PACKS[C.pack].levels[k].qs.length})),{k:'climb',name:'The full feature',desc:`All ${PL.length} levels in order, easy to ${PL.length>3?'expert':'hard'}.`,pts:null,n:PL.reduce((a,k)=>a+PACKS[C.pack].levels[k].qs.length,0)}];
+  return `<section class="panel"><h2>Pick a movie set</h2><div class="grid">${Object.entries(PACKS).map(([k,p])=>`<button class="lvl" data-act="pack" data-k="${k}" aria-pressed="${C.pack===k}"><b>${esc(p.name)}</b><small>${esc(p.desc)}</small></button>`).join('')}</div></section>
+  <section class="panel"><h2>Pick a level</h2><div class="grid">${lv.map(l=>`<button class="lvl" data-act="level" data-k="${l.k}" aria-pressed="${C.level===l.k}"><b>${esc(l.name)}</b><small>${esc(l.desc)}</small><small>${l.pts?`${l.pts} points a question · ${l.n} questions`:`${l.n} questions in all`}</small></button>`).join('')}</div></section>
   <section class="panel"><div class="row" style="gap:18px">
     <div><div class="muted">Questions</div><div class="seg">${[8,12,16,20].map(n=>`<button data-act="count" data-n="${n}" aria-pressed="${cfg.count===n}">${n}</button>`).join('')}</div></div>
     <div><div class="muted">Seconds per question</div><div class="seg">${[10,15,20,30].map(n=>`<button data-act="secs" data-n="${n}" aria-pressed="${cfg.secs===n}">${n}</button>`).join('')}</div></div>
     <label class="check"><input type="checkbox" id="read" ${cfg.read?'checked':''}>Read questions aloud</label>
     <label class="check"><input type="checkbox" id="sound" ${cfg.sound?'checked':''}>Sound effects</label></div></section>
   <section class="panel"><h2>How it works</h2><ol class="how">
-    <li>Put this screen where everyone can see it, like a TV or a laptop.</li>
+    <li>Put this screen where everyone can see it, like a TV or a laptop. For a new set or level later, tap Main screen.</li>
     <li>Everyone scans the QR code and types their name on their own phone.</li>
     <li>Each question shows here and on every phone. Tap your answer before time runs out.</li>
     <li>Right answers score the level's points plus a speed bonus of up to the same again. The fastest right answer gets a "First!" badge.</li></ol>
@@ -297,7 +443,7 @@ function lobbyHTML(){
       <p style="margin:12px 0 4px" class="muted">and enter the game code</p><div class="code">${esc(game.code)}</div>
       <h2 style="margin-top:18px">${people.length?`${people.length} player${people.length===1?'':'s'} in`:'Waiting for players…'}</h2>
       <div class="people">${people.map(p=>`<span class="person"><i class="dot" style="background:${esc(p.color||'#fff')}"></i>${esc(p.name)}<button data-act="remove" data-pid="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">✕</button></span>`).join('')}</div>
-      <div class="row" style="margin-top:16px"><button class="go" data-act="start" ${people.length?'':'disabled'}>Roll the film</button><button class="ghost" data-act="newgame">Different level</button></div>
+      <div class="row" style="margin-top:16px"><button class="go" data-act="start" ${people.length?'':'disabled'}>Roll the film</button><button class="ghost" data-act="newgame">Main screen</button></div>
       <p class="muted" style="margin:10px 0 0;font-size:14px">${esc(msg||'People can still join after the game starts.')}</p></section></div>`;
 }
 function questionHTML(){
@@ -306,7 +452,7 @@ function questionHTML(){
   const first=rev&&st.firstPid?st.board.find(b=>b.id===st.firstPid):null;
   const opts=q.opts.map((o,i)=>{const right=rev&&i===q.ans;
     return `<div class="opt${right?' right':''}${rev&&!right?' dim':''}" style="${rev&&!right?'opacity:.55':''}"><span class="k ${right?'':OPTC[i]}">${'ABCD'[i]}</span><span>${esc(o)}</span>${rev?`<span class="cnt">${tally[i]}</span><span class="bar2"><i style="width:${tally[i]/tot*100}%"></i></span>`:''}</div>`}).join('');
-  return `<div class="top"><span class="badge">${esc(LEVELS[q.lv].name)} · ${q.pts} pts</span><span>Question ${st.qi+1} of ${st.total}</span>
+  return `<div class="top"><span class="badge">${esc(LVL[q.lv].name)} · ${q.pts} pts</span><span>Question ${st.qi+1} of ${st.total}</span>
       <span class="row"><span class="muted">Join: ${esc(location.host)}/trivia/play · code <b style="color:var(--gold)">${esc(game.code)}</b></span><button class="ghost" data-act="end">End game</button></span></div>
     <article class="card">
       ${rev?'':`<div class="timer"><i id="tbar" style="width:${left/st.secs*100}%"></i></div>`}
@@ -322,14 +468,14 @@ function boardHTML(rows,showLast){
   return `<div class="board">${rows.map((b,i)=>`<div class="brow"><span>${i+1}</span><span><i class="dot" style="background:${esc(b.color)};display:inline-block;vertical-align:-3px;margin-right:6px"></i>${esc(b.name)}${showLast&&b.last&&b.last.first?'<span class="first">First!</span>':''}</span><small>${showLast&&b.last?(b.last.pts?`+${b.last.pts}`:b.last.k==null?'no answer':'missed'):''}</small><span class="pts">${b.score}</span></div>`).join('')}</div>`;
 }
 function endHTML(){
-  const rank=st.board;if(!rank.length)return `<section class="panel"><h2>Game over</h2><div class="row"><button class="go" data-act="again">Play again</button><button class="ghost" data-act="newgame">New game</button></div></section>`;
+  const rank=st.board;if(!rank.length)return `<section class="panel"><h2>Game over</h2><div class="row"><button class="go" data-act="again">Play again</button><button class="ghost" data-act="newgame">Main screen</button></div></section>`;
   const top=rank[0],tie=rank.filter(p=>p.score===top.score).length>1,max=Math.max(1,...rank.map(p=>Math.max(0,p.score)));
   const order=rank.length>=3?[rank[1],rank[0],rank[2]]:rank.slice(0,3);
   return `<section class="panel" style="text-align:center"><h2>${tie?'It\'s a tie!':`${esc(top.name)} wins!`}</h2><p class="muted" style="margin:0">${tie?'Play again to break it.':`With ${top.score} points.`}</p>
     <div class="podium">${order.map(p=>{const place=rank.indexOf(p)+1;return `<div class="pod"><b>${esc(p.name)}</b><span class="muted">${p.score} pts</span><div class="bar" style="background:${esc(p.color)};height:${40+Math.max(0,p.score)/max*120}px">${place}</div></div>`}).join('')}</div></section>
   <section class="panel"><h2>Final scores</h2><table><thead><tr><th>Player</th><th class="n">Points</th><th class="n">Right</th><th class="n">Fastest</th></tr></thead>
     <tbody>${rank.map(p=>`<tr><td><span class="row" style="gap:8px"><i class="dot" style="background:${esc(p.color)}"></i>${esc(p.name)}</span></td><td class="n">${p.score}</td><td class="n">${p.right}</td><td class="n">${p.fast!=null?p.fast.toFixed(1)+'s':'–'}</td></tr>`).join('')}</tbody></table>
-    <div class="row" style="margin-top:14px"><button class="go" data-act="again">Play again, same players</button><button class="ghost" data-act="newgame">New game</button></div></section>`;
+    <div class="row" style="margin-top:14px"><button class="go" data-act="again">Play again, same players</button><button class="ghost" data-act="newgame">Main screen</button></div></section>`;
 }
 function render(){
   const app=$('app');
@@ -375,12 +521,13 @@ function startPolling(){clearInterval(poll);poll=setInterval(()=>{if(!document.h
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
   try{
-    if(a==='level'){cfg.level=b.dataset.k;render()}
+    if(a==='pack'){cfg.pack=b.dataset.k;cfg.level='climb';render()}
+    else if(a==='level'){cfg.level=b.dataset.k;render()}
     else if(a==='count'){cfg.count=+b.dataset.n;render()}
     else if(a==='secs'){cfg.secs=+b.dataset.n;render()}
     else if(a==='create'){
       beep('tick');b.disabled=true;
-      const r=await api('new',{method:'POST',body:JSON.stringify({cfg:{secs:cfg.secs,level:cfg.level},deck:buildDeck(cfg.level,cfg.count)})});
+      const r=await api('new',{method:'POST',body:JSON.stringify({cfg:{secs:cfg.secs,level:cfg.level},deck:buildDeck(cfg.pack,cfg.level,cfg.count)})});
       game={code:r.code,token:r.token};lsSet('mts-host-game',JSON.stringify(game));st=null;lastKey='';render();startPolling();
     }
     else if(a==='start'){beep('start');say('');await host('start');await refresh()}
@@ -388,7 +535,7 @@ document.addEventListener('click',async e=>{
     else if(a==='next'){await host('next');await refresh()}
     else if(a==='end'){await host('end');await refresh()}
     else if(a==='remove'){await host('remove',{pid:b.dataset.pid});await refresh();render()}
-    else if(a==='again'){await host('restart',{deck:buildDeck(cfg.level,cfg.count),cfg:{secs:cfg.secs}});lastKey='';await refresh()}
+    else if(a==='again'){await host('restart',{deck:buildDeck(cfg.pack,cfg.level,cfg.count),cfg:{secs:cfg.secs}});lastKey='';await refresh()}
     else if(a==='newgame'){game=null;st=null;lsSet('mts-host-game',null);clearInterval(poll);render()}
   }catch(err){msg=err.message;b.disabled=false;render()}
   lsSet('mts-host-cfg',JSON.stringify(cfg));
