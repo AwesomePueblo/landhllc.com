@@ -150,10 +150,10 @@
                     <h2>ReplyGate</h2>
                     <p class="project-subtitle">AI-Drafted Case Email, Gated for Confidence &middot; Built for Salesforce Case Management</p>
                 </div>
-                <p class="project-summary">ReplyGate drafts replies to inbound case email using an org's own knowledge base and a generative AI prompt &mdash; then holds every draft behind a four-signal confidence gate before it's ever allowed to send on its own. It plugs into standard Salesforce Case Management, rolls out mailbox by mailbox, and never sends anything the business hasn't been able to measure first.</p>
+                <p class="project-summary">ReplyGate drafts replies to inbound case email using an org's own knowledge base and a generative AI prompt &mdash; then holds every draft behind a four-signal confidence gate before it's ever allowed to send on its own. It plugs into standard Salesforce Case Management, rolls out origin by origin and incident type by incident type, and never sends anything the business hasn't been able to measure first.</p>
                 <ul class="project-bullets">
                     <li>Drops into existing Salesforce Case Management with no new infrastructure &mdash; built on native automation, knowledge retrieval, and the platform's own generative AI trust layer.</li>
-                    <li>Every mailbox starts in Shadow mode so a team can grade real drafts before anything is allowed to send on its own.</li>
+                    <li>Every case-creation channel is tagged with a defined origin, and every incident type a customer raises gets its own tracked record and status &mdash; so adoption, and reporting, happen one origin and one incident type at a time.</li>
                     <li>A four-signal confidence gate &mdash; retrieval strength, score gap between top matches, model confidence, and full question coverage &mdash; blocks any draft that doesn't clear the bar. No all-or-nothing switch.</li>
                 </ul>
                 <div class="tech-tags">
@@ -176,19 +176,21 @@
 
                     <h3>How It Works</h3>
                     <ol class="project-steps">
-                        <li>A new inbound email on a case starts an asynchronous job.</li>
+                        <li>A new inbound case, from any defined origin &mdash; an email-to-case mailbox, a web-to-case form, or any other channel &mdash; starts an asynchronous job.</li>
                         <li>Automated senders are screened out using standard email headers (auto-submitted, bulk and list precedence, auto-response suppression).</li>
                         <li>Hard stop terms (for example legal, medical, injury, refund, complaint, privacy, safety) route the case straight to a human, using whole word, case insensitive matching.</li>
                         <li>A hybrid search over indexed knowledge articles retrieves the closest matches and keeps the best chunk per article.</li>
-                        <li>A governed prompt template, running through the platform's trust layer, writes a structured JSON reply that includes language, spam flag, topic, confidence, whether all questions were answered, and which articles were used.</li>
+                        <li>A governed prompt template, running through the platform's trust layer, writes a structured JSON reply that includes language, spam flag, topic, confidence, whether all questions were answered, which articles were used, and every distinct incident type the customer raised.</li>
+                        <li>Each incident type identified gets its own tracked record and a status, so reporting always shows exactly what has and hasn't been addressed &mdash; nothing is only implied by a reply having gone out.</li>
                         <li>Model screening rejects spam, non-English email and topics that are not on an approved list.</li>
                         <li>The confidence gate must pass on four signals: retrieval score, score gap between the top two articles, model confidence, and whether every question in the email was answered.</li>
+                        <li>Shadow mode and auto-response are each switched on or off independently per origin and per incident type, so a newly identified incident type always starts under review, even on an origin that is already Live for others.</li>
                         <li>An optional verifier step can add a final check.</li>
                         <li>Every run is recorded as an attempt record, including the thresholds used at the time, so later tuning never hides how a past draft was judged.</li>
                     </ol>
 
                     <h3>Rollout Modes</h3>
-                    <p>Each mailbox is configured independently into one of four modes, so adoption can grow one team at a time:</p>
+                    <p>Every origin and every incident type is configured independently into one of four modes, so adoption can grow one origin, and one incident type, at a time:</p>
                     <div class="project-modes">
                         <div class="project-mode">
                             <h4>Off</h4>
@@ -211,8 +213,8 @@
                     <h3>Built-In Guardrails</h3>
                     <ul class="project-bullets">
                         <li>A parking queue holds Live cases while the AI works, and a timed sweeper flow always returns any case still parked to its original queue, even if the feature is switched off, so no case can get stuck.</li>
-                        <li>A global kill switch sits above all per-mailbox settings.</li>
-                        <li>All behavior is configured in custom metadata (settings, mailboxes, prompts, hard stops, allowed topics) with an admin app for editing, so changes need no code deployment.</li>
+                        <li>A global kill switch sits above all per-origin and per-incident-type settings.</li>
+                        <li>All behavior is configured in custom metadata (settings, origins, incident types, prompts, hard stops, allowed topics) with an admin app for editing, so changes need no code deployment.</li>
                         <li>Agents rate drafts, and the rating feeds a knowledge gap signal that shows where articles are missing or weak.</li>
                         <li>Work is chunked to stay inside platform callout and queueable limits, with bulk safe handling tested at 200 records.</li>
                         <li>Built on a standard trigger, handler, service and gateway framework, with no database access in the callout or decision layers.</li>
@@ -220,10 +222,10 @@
                     </ul>
 
                     <h3>What It Takes to Get This Right</h3>
-                    <p>Sending an AI-drafted reply is the easy part. What actually earns trust is the work around it: a team reviewing real drafts in Shadow mode, knowledge gaps getting surfaced and fixed instead of quietly repeating, every question in an email genuinely accounted for rather than just a reply going out, and a check against the org's own standards before anything reaches Live. ReplyGate builds those in &mdash; agent feedback feeds the knowledge-gap signal, the confidence gate blocks a send unless every question was answered, and an optional verifier pass runs before Live. These fundamentals apply whatever vendor or platform is behind a system like this. If a solution being evaluated skips them, that is worth digging into &mdash; through its documentation, through published best practices, or through an outside review.</p>
+                    <p>Sending an AI-drafted reply is the easy part. What actually earns trust is the work around it: a team reviewing real drafts in Shadow mode, knowledge gaps getting surfaced and fixed instead of quietly repeating, every incident type a customer raises getting its own tracked record and status rather than being folded into a single reply, and a check against the org's own standards before anything reaches Live. ReplyGate builds those in &mdash; agent feedback feeds the knowledge-gap signal, every incident type is identified, recorded and reported on individually, the confidence gate blocks a send unless every question was answered, and an optional verifier pass runs before Live. These fundamentals apply whatever vendor or platform is behind a system like this. If a solution being evaluated skips them, that is worth digging into &mdash; through its documentation, through published best practices, or through an outside review.</p>
 
                     <h3>Where It Stands</h3>
-                    <p>ReplyGate is built and proven inside a live Salesforce org, staged from Shadow through Backtest review before any mailbox goes Live. The pattern &mdash; confidence gating, mailbox-by-mailbox rollout, zero-code configuration &mdash; is portable to any Salesforce Case Management setup, and built with an eye toward one day becoming a packaged AppExchange listing. It isn't one yet.</p>
+                    <p>ReplyGate is built and proven inside a live Salesforce org, staged from Shadow through Backtest review before any origin or incident type goes Live. Today's rollout is intentionally narrow: auto-response is turned on for exactly one incident type, and can be scoped down further to a single origin. The pattern &mdash; confidence gating, origin- and incident-type-level rollout, zero-code configuration &mdash; is portable to any Salesforce Case Management setup, and built with an eye toward one day becoming a packaged AppExchange listing. It isn't one yet.</p>
 
                     <div class="project-cta">
                         <p>Interested in ReplyGate for your Salesforce org &mdash; as a custom build today, or a packaged solution down the road? I'll map your highest-volume, most repetitive inbound email patterns and build the same staged rollout, measured before anything ever sends automatically.</p>
