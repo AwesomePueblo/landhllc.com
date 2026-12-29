@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Play Movie Trivia</title>
+<title>Play Trivia Showdown</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Limelight&family=Archivo:wght@400;600;800&display=swap">
 <style>
@@ -102,11 +102,14 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 .result.ok{background:var(--ok)}.result.no{background:#6b1a26}
 .result .pts{font:400 48px/1 Limelight,Georgia,serif}
 .err{color:#ffb4b4;font-weight:700}
+.scoring{max-width:640px;margin:0 auto 14px;padding:8px 14px;border-radius:12px;background:#1b070ccc;border:1px solid #ffcf3366;text-align:center;font-size:15px;line-height:1.35}
+.scoring b{color:var(--gold)}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header class="marquee"><h1>Movie trivia showdown</h1></header>
+  <header class="marquee"><h1>Trivia showdown</h1></header>
+  <p class="scoring" id="scoring"></p>
   <main id="app"><p class="muted">Loading…</p></main>
 </div>
 <script>
@@ -137,8 +140,14 @@ function nameHTML(){
     <form id="nameform" class="row"><input id="name" maxlength="18" autocomplete="nickname" placeholder="Your name" value="${esc(saved)}" style="flex:1"><button class="go" type="submit">Join</button></form>
     ${err?`<p class="err">${esc(err)}</p>`:''}</section>`;
 }
+// How points work, shown on every screen.
+function scoring(){
+  const q=st&&st.state!=='lobby'&&st.state!=='end'&&st.question;
+  return q?`Right answer <b>${q.pts}</b> + speed bonus up to <b>${q.pts}</b>. The bonus shrinks to 0 as the clock runs out. Wrong: 0.`
+    :'<b>How points work:</b> right answer <b>100 to 500</b>, by level, plus a speed bonus of up to the same again. The bonus shrinks to 0 as the clock runs out. Wrong: 0.';
+}
 function render(){
-  const app=$('app');
+  const app=$('app');$('scoring').innerHTML=scoring();
   if(!code){app.innerHTML=codeHTML();return}
   if(!st){app.innerHTML=err?codeHTML():'<p class="muted">Finding your game…</p>';return}
   const me=st.you;
@@ -166,7 +175,7 @@ function render(){
     const q=st.question,last=me&&me.last,ok=last&&last.pts>0;
     const first=st.firstPid&&st.board.find(b=>b.id===st.firstPid),secs=first&&first.last&&first.last.ms!=null?`, in ${(first.last.ms/1000).toFixed(1)} seconds`:'';
     const fastest=!first?'Nobody got that one.':first.id===pid?`<b>You</b> were the fastest${secs}!`:`<b>${esc(first.name)}</b> got it right the fastest${secs}.`;
-    app.innerHTML=`<div class="result ${ok?'ok':'no'}">${ok?`<div class="big" style="color:#fff">Correct!</div><div class="pts">+${last.pts}</div><p style="margin:8px 0 0">The answer was <b>${esc(q.opts[q.ans])}</b>.</p>`
+    app.innerHTML=`<div class="result ${ok?'ok':'no'}">${ok?`<div class="big" style="color:#fff">Correct!</div><div class="pts">+${last.pts}</div><p style="margin:6px 0 0">${q.pts} for the right answer + ${last.pts-q.pts} speed bonus</p><p style="margin:8px 0 0">The answer was <b>${esc(q.opts[q.ans])}</b>.</p>`
       :`<div class="big" style="color:#fff">${last&&last.k!=null?'Not quite':'No answer'}</div><p style="margin:0">The answer was <b>${esc(q.opts[q.ans])}</b>.</p>`}</div>
       <section class="panel" style="margin-top:14px"><p style="margin:0 0 8px;font-size:20px;color:var(--gold)">${fastest}</p><p style="margin:0;font-size:18px">${me?`You're in <b>${ord(st.rank)}</b> place with <b>${me.score}</b> points.`:''}</p>${q.fact?`<p class="muted" style="margin:8px 0 0">${esc(q.fact)}</p>`:''}<p class="muted" style="margin:8px 0 0">Next question coming up…</p><button class="ghost" data-act="home" style="margin-top:12px">Back to main screen</button></section>`;
     return;
