@@ -389,7 +389,7 @@ const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
 const ord=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
 
-let cfg=Object.assign({pack:'classics',level:'climb',count:12,secs:20,read:true,sound:true},JSON.parse(lsGet('mts-host-cfg')||'{}'));
+let cfg=Object.assign({pack:'classics',level:'climb',count:12,secs:20,read:false,sound:true},JSON.parse(lsGet('mts-host-cfg')||'{}'));
 let game=JSON.parse(lsGet('mts-host-game')||'null'); // {code, token}
 let st=null,poll=null,qShown=0,lastKey='',revealing=false,msg='';
 
@@ -426,12 +426,12 @@ function setupHTML(){
   <section class="panel"><div class="row" style="gap:18px">
     <div><div class="muted">Questions</div><div class="seg">${[8,12,16,20].map(n=>`<button data-act="count" data-n="${n}" aria-pressed="${cfg.count===n}">${n}</button>`).join('')}</div></div>
     <div><div class="muted">Seconds per question</div><div class="seg">${[10,15,20,30].map(n=>`<button data-act="secs" data-n="${n}" aria-pressed="${cfg.secs===n}">${n}</button>`).join('')}</div></div>
-    <label class="check"><input type="checkbox" id="read" ${cfg.read?'checked':''}>Read questions aloud</label>
+    <label class="check"><input type="checkbox" id="read" ${cfg.read?'checked':''}>Computer reads questions aloud</label>
     <label class="check"><input type="checkbox" id="sound" ${cfg.sound?'checked':''}>Sound effects</label></div></section>
   <section class="panel"><h2>How it works</h2><ol class="how">
     <li>Put this screen where everyone can see it, like a TV or a laptop. For a new set or level later, tap Main screen.</li>
     <li>Everyone scans the QR code and types their name on their own phone.</li>
-    <li>Each question shows here and on every phone. Tap your answer before time runs out.</li>
+    <li>Tap Next question and read it out loud. When you're done, tap Show the answers: the choices pop up on every phone and the clock starts.</li>
     <li>Right answers score the level's points plus a speed bonus of up to the same again. The fastest right answer gets a "First!" badge.</li></ol>
     <div class="row" style="margin-top:14px"><button class="go" data-act="create">Open the theater</button><span class="muted" role="status">${esc(msg)}</span></div></section>`;
 }
@@ -464,6 +464,14 @@ function questionHTML(){
     </article>
     ${rev?boardHTML(st.board.slice(0,8),true):''}`;
 }
+function readingHTML(){
+  const q=st.question;
+  return `<div class="top"><span class="badge">${esc(LVL[q.lv].name)} · ${q.pts} pts</span><span>Question ${st.qi+1} of ${st.total}</span>
+      <span class="row"><span class="muted">Join: ${esc(location.host)}/trivia/play · code <b style="color:var(--gold)">${esc(game.code)}</b></span><button class="ghost" data-act="end">End game</button></span></div>
+    <article class="card"><p class="muted" style="color:#5b4248;margin:0">Read the question out loud. The answer choices stay hidden until you tap the button.</p>
+      <p class="q">${esc(q.q)}</p>
+      <div class="row"><button class="go" data-act="open" style="background:var(--cardink);color:#fff">Show the answers</button><button class="ghost" data-act="say" style="background:#0000;color:var(--cardink);border:2px solid var(--cardink)">Read it aloud for me</button></div></article>`;
+}
 function boardHTML(rows,showLast){
   return `<div class="board">${rows.map((b,i)=>`<div class="brow"><span>${i+1}</span><span><i class="dot" style="background:${esc(b.color)};display:inline-block;vertical-align:-3px;margin-right:6px"></i>${esc(b.name)}${showLast&&b.last&&b.last.first?'<span class="first">First!</span>':''}</span><small>${showLast&&b.last?(b.last.pts?`+${b.last.pts}`:b.last.k==null?'no answer':'missed'):''}</small><span class="pts">${b.score}</span></div>`).join('')}</div>`;
 }
@@ -482,7 +490,7 @@ function render(){
   document.body.classList.toggle('playing',!!(st&&(st.state==='question'||st.state==='reveal')));
   if(!game){app.innerHTML=setupHTML();return}
   if(!st){app.innerHTML='<p class="muted">Loading…</p>';return}
-  app.innerHTML=st.state==='lobby'?lobbyHTML():st.state==='end'?endHTML():questionHTML();
+  app.innerHTML=st.state==='lobby'?lobbyHTML():st.state==='end'?endHTML():st.state==='reading'?readingHTML():questionHTML();
 }
 function qrSvg(text){try{const q=qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag({cellSize:6,margin:2,scalable:true})}catch(e){return''}}
 
@@ -494,7 +502,8 @@ async function refresh(){
     const key=`${st.state}:${st.qi}`;
     if(key!==lastKey){
       lastKey=key;
-      if(st.state==='question'){qShown=performance.now()-(st.elapsed||0);revealing=false;say(`${st.question.q} ${st.question.opts.map((o,i)=>`${'ABCD'[i]}, ${o}.`).join(' ')}`)}
+      if(st.state==='reading'){revealing=false;say(st.question.q)}
+      if(st.state==='question'){qShown=performance.now()-(st.elapsed||0);revealing=false;beep('tick');say(st.question.opts.map((o,i)=>`${'ABCD'[i]}, ${o}.`).join(' '))}
       if(st.state==='reveal'){beep('right');const f=st.firstPid&&st.board.find(b=>b.id===st.firstPid);say(`The answer is ${st.question.opts[st.question.ans]}.${f?` ${f.name} was first.`:''}`)}
       if(st.state==='end')beep('end');
       render();
@@ -532,6 +541,8 @@ document.addEventListener('click',async e=>{
     }
     else if(a==='start'){beep('start');say('');await host('start');await refresh()}
     else if(a==='reveal')doReveal();
+    else if(a==='open'){b.disabled=true;await host('open');await refresh()}
+    else if(a==='say'){const r=cfg.read;cfg.read=true;say(st.question.q);cfg.read=r}
     else if(a==='next'){await host('next');await refresh()}
     else if(a==='end'){await host('end');await refresh()}
     else if(a==='remove'){await host('remove',{pid:b.dataset.pid});await refresh();render()}
@@ -541,7 +552,7 @@ document.addEventListener('click',async e=>{
   lsSet('mts-host-cfg',JSON.stringify(cfg));
 });
 document.addEventListener('change',e=>{if(e.target.id==='read'||e.target.id==='sound'){cfg[e.target.id]=e.target.checked;lsSet('mts-host-cfg',JSON.stringify(cfg))}});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&st&&st.state==='reveal'&&!e.target.closest('input,button')){const n=document.querySelector('[data-act=next]');if(n)n.click()}});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter'||!st||e.target.closest('input,button'))return;const n=document.querySelector(st.state==='reveal'?'[data-act=next]':st.state==='reading'?'[data-act=open]':null);if(n)n.click()});
 
 render();if(game)startPolling();
 }

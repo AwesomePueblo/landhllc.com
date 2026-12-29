@@ -6,7 +6,7 @@
 // GET  /api/trivia/state?code=&pid=   game state for a player (answers stay hidden until reveal)
 // GET  /api/trivia/state?code=&host=1 (x-trivia-host: token) state for the big screen
 // POST /api/trivia/answer         lock in an answer: { code, pid, qi, k, ms }
-// POST /api/trivia/host           big screen controls (x-trivia-host: token): { action: start | reveal | next | end | remove | restart, pid?, deck? }
+// POST /api/trivia/host           big screen controls (x-trivia-host: token): { action: start | open | reveal | next | end | remove | restart, pid?, deck? }
 //
 // Only the big screen writes the game record, so there are no write races on it. Players and
 // answers are separate records; an answer can be written once.
@@ -29,7 +29,7 @@ type Score = { score: number; right: number; fast: number | null; last?: { k: nu
 type Game = {
   code: string; token: string; created: number; updated: number;
   cfg: { secs: number; level: string };
-  deck: Q[]; state: "lobby" | "question" | "reveal" | "end"; qi: number; qStart: number;
+  deck: Q[]; state: "lobby" | "reading" | "question" | "reveal" | "end"; qi: number; qStart: number;
   scores: Record<string, Score>; names: Record<string, { name: string; color: string }>;
   removed: string[]; tally?: number[]; firstPid?: string | null; round?: number;
 };
@@ -89,7 +89,7 @@ function publicState(g: Game, host: boolean, pid: string | null, extra: Record<s
     board, ...extra,
   };
   if (q && g.state !== "lobby") {
-    out.question = { lv: q.lv, pts: PTS[q.lv], q: q.q, opts: q.opts };
+    out.question = g.state === "reading" ? { lv: q.lv, pts: PTS[q.lv], q: q.q } : { lv: q.lv, pts: PTS[q.lv], q: q.q, opts: q.opts };
     if (g.state === "reveal" || g.state === "end") { out.question.ans = q.ans; out.question.fact = q.fact; out.tally = g.tally; out.firstPid = g.firstPid || null; }
   }
   if (pid) {
@@ -186,7 +186,11 @@ async function handle(req: Request) {
     } else if (action === "start" || action === "next") {
       syncNames(g, await players(s, code));
       if (g.qi + 1 >= g.deck.length) g.state = "end";
-      else { g.qi += 1; g.state = "question"; g.qStart = Date.now(); g.tally = undefined; g.firstPid = null; }
+      // The host reads the question aloud first; the choices go to the phones when they tap Show the answers.
+      else { g.qi += 1; g.state = "reading"; g.qStart = 0; g.tally = undefined; g.firstPid = null; }
+    } else if (action === "open") {
+      if (g.state !== "reading") return json(publicState(g, true, null));
+      g.state = "question"; g.qStart = Date.now();
     } else if (action === "reveal") {
       if (g.state !== "question") return json(publicState(g, true, null));
       syncNames(g, await players(s, code));
