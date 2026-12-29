@@ -94,7 +94,9 @@ function publicState(g: Game, host: boolean, pid: string | null, extra: Record<s
   }
   if (pid) {
     out.you = g.names[pid] ? { ...g.names[pid], removed: g.removed.includes(pid), score: g.scores[pid]?.score || 0, last: out.question?.ans != null ? g.scores[pid]?.last || null : null } : null;
-    out.rank = board.findIndex((b) => b.id === pid) + 1 || null;
+    // Tied players share a place: 1st, 1st, 3rd.
+    const mine = board.find((b) => b.id === pid);
+    out.rank = mine ? board.filter((b) => b.score > mine.score).length + 1 : null;
   }
   if (host) out.host = true;
   return out;
