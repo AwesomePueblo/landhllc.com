@@ -144,7 +144,8 @@ async function handle(req: Request) {
     const extra: Record<string, unknown> = {};
     if (host) {
       const ps = await players(s, code);
-      extra.lobby = Object.entries(ps).filter(([id]) => !g.removed.includes(id)).map(([id, p]) => ({ id, name: p.name, color: g.names[id]?.color || null }));
+      extra.lobby = Object.entries(ps).filter(([id]) => !g.removed.includes(id)).sort((a, b) => a[1].joined - b[1].joined || (a[0] < b[0] ? -1 : 1)) // join order, so names hold still between polls
+        .map(([id, p]) => ({ id, name: p.name, color: g.names[id]?.color || null }));
       if (g.state === "question") extra.answered = Object.keys(await answers(s, code, g.qi, g.round)).filter((id) => !g.removed.includes(id)).length;
     }
     if (pid && PID_RE.test(pid)) {
