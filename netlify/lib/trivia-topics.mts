@@ -48,5 +48,10 @@ export const monthlyLimit = () => {
   const n = Number(Netlify.env.get("TRIVIA_AI_MONTHLY_LIMIT") || 10);
   return Number.isFinite(n) ? Math.min(100, Math.max(0, Math.floor(n))) : 10;
 };
+// Most the AI may cost in a calendar month, in dollars. Change it with TRIVIA_AI_MONTHLY_DOLLARS.
+export const monthlyDollars = () => {
+  const n = Number(Netlify.env.get("TRIVIA_AI_MONTHLY_DOLLARS") || 5);
+  return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 5;
+};
 export const isStale = (b: Bank | null) => !b || Date.now() - b.updated > REFRESH_DAYS * 864e5;
 export const isWriting = (s: Status | null) => s?.state === "writing" && Date.now() - s.at < 16 * 60e3;
