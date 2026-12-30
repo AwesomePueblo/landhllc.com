@@ -9,6 +9,12 @@
 // POST   /api/kart/signup open, close or remove a name from sign-ups (host only)
 // GET    /api/kart/join?c=CODE   who has joined (anyone with the code)
 // POST   /api/kart/join   add yourself: { code, name } (anyone with the code)
+// POST   /api/kart/vote   cast or change a ballot in a voting tournament: { t, r, voter, picks }
+// GET    /api/kart/votes?t=ID&r=N   vote counts (the host while voting is open; anyone after)
+// POST   /api/kart/crew   join a voting tournament's crew: { t, voter } (works before it starts)
+// GET    /api/kart/crew?t=ID   how many are in the crew
+// POST   /api/kart/speak  make a movie-voice announcement clip with ElevenLabs: { text } (host only)
+// GET    /api/kart/speak?h=HASH   a saved announcement clip (anyone; 202 while it does not exist yet)
 //
 // Only one device can host at a time. A device becomes host by sending the
 // passcode (x-kart-key, must match the KART_ADMIN_KEY environment variable)
@@ -156,6 +162,138 @@ async function joinRoute(req: Request, s: ReturnType<typeof store>) {
   return json({ ok: true, name, already: !modified, count: blobs.length + (modified ? 1 : 0) });
 }
 
+// Voting tournaments. The audience votes for a contender in each game of the round the host
+// opened. Each phone has its own ballot blob (keyed by a random voter id it keeps), so many
+// people voting at once never overwrite each other, and a voter can change picks until close.
+const VOTER_RE = /^[a-z0-9]{8,40}$/;
+const ballotPrefix = (t: string, r: number) => `v/${t}/${r}/`;
+
+async function tally(s: ReturnType<typeof store>, t: string, r: number) {
+  const { blobs } = await s.list({ prefix: ballotPrefix(t, r) });
+  const ballots = await Promise.all(blobs.map((b) => s.get(b.key, { type: "json" }) as Promise<any>));
+  const counts: Record<string, Record<string, number>> = {};
+  let voters = 0;
+  for (const b of ballots) {
+    if (!b || !b.picks) continue;
+    voters++;
+    for (const [hi, pid] of Object.entries(b.picks)) {
+      (counts[hi] ||= {})[String(pid)] = ((counts[hi] || {})[String(pid)] || 0) + 1;
+    }
+  }
+  return { voters, counts };
+}
+
+// The voting crew: everyone who scanned the tournament's QR code. They can join before the
+// host starts (the setup screen shows the code), so the tournament may not exist yet.
+const crewPrefix = (t: string) => `c/${t}/`;
+async function crewCount(s: ReturnType<typeof store>, t: string) {
+  const { blobs } = await s.list({ prefix: crewPrefix(t) });
+  return blobs.length;
+}
+// Movie-voice announcements. The host's device asks for a clip once (it spends ElevenLabs
+// credits); the clip is saved under the SHA-256 of its text, so every device that wants to play
+// the same announcement fetches the saved copy. Needs ELEVENLABS_API_KEY in the site's settings.
+const DEFAULT_VOICE = "JJCR1UICgHnHljtvu5uF"; // "Don": a deep movie-trailer voice from the ElevenLabs library
+const voiceId = () => Netlify.env.get("ELEVENLABS_VOICE_ID") || DEFAULT_VOICE;
+const clipKey = (h: string) => `a/${voiceId()}/${h}`;
+const sha256hex = (t: string) => createHash("sha256").update(t).digest("hex");
+
+async function speakRoute(req: Request, s: ReturnType<typeof store>) {
+  if (req.method === "GET") {
+    const h = String(new URL(req.url).searchParams.get("h") || "");
+    if (!/^[0-9a-f]{64}$/.test(h)) return json({ error: "Not found" }, 400);
+    const clip = await s.get(clipKey(h), { type: "arrayBuffer" });
+    if (!clip) return json({ pending: true }, 202);
+    return new Response(clip, { headers: { "content-type": "audio/mpeg", "cache-control": "public, max-age=31536000, immutable" } });
+  }
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  const auth = keyStatus(req);
+  if (auth !== "ok") return json({ error: "Only the host can make announcements." }, 401);
+  const lock = (await s.get(LOCK_KEY, { type: "json" })) as Lock | null;
+  if (!holdsLock(lock, req)) return json({ error: "Another device is hosting." }, 409);
+  let body: any = {};
+  try { body = await req.json(); } catch { /* empty body */ }
+  const text = String(body.text || "").trim().slice(0, 400);
+  if (!text) return json({ error: "Nothing to say." }, 400);
+  const h = sha256hex(text);
+  if (await s.getMetadata(clipKey(h))) return json({ h });
+  const apiKey = Netlify.env.get("ELEVENLABS_API_KEY");
+  if (!apiKey) return json({ error: "The movie voice is not set up: ELEVENLABS_API_KEY is missing.", fallback: true }, 503);
+  const base = Netlify.env.get("ELEVENLABS_API_BASE") || "https://api.elevenlabs.io";
+  const res = await fetch(`${base}/v1/text-to-speech/${voiceId()}?output_format=mp3_44100_128`, {
+    method: "POST",
+    headers: { "xi-api-key": apiKey, "content-type": "application/json", accept: "audio/mpeg" },
+    body: JSON.stringify({ text, model_id: Netlify.env.get("ELEVENLABS_MODEL_ID") || "eleven_multilingual_v2" }),
+  });
+  if (!res.ok) {
+    const detail = (await res.text().catch(() => "")).slice(0, 300);
+    console.log("ElevenLabs error", res.status, detail);
+    return json({ error: `ElevenLabs refused the request (${res.status}).`, detail, fallback: true }, 502);
+  }
+  await s.set(clipKey(h), await res.arrayBuffer());
+  return json({ h });
+}
+
+async function crewRoute(req: Request, s: ReturnType<typeof store>) {
+  const url = new URL(req.url);
+  if (req.method === "GET") {
+    const t = String(url.searchParams.get("t") || "");
+    if (!ID_RE.test(t)) return json({ error: "Not found" }, 400);
+    return json({ crew: await crewCount(s, t) });
+  }
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  let body: any = {};
+  try { body = await req.json(); } catch { /* empty body */ }
+  const t = String(body.t || ""), voter = String(body.voter || "");
+  if (!ID_RE.test(t) || !VOTER_RE.test(voter)) return json({ error: "This voting link is not valid." }, 400);
+  const doc = (await s.get(PREFIX + t, { type: "json" })) as any;
+  if (doc && (!doc.cfg || doc.cfg.mode !== "vote")) return json({ error: "This voting link is not valid." }, 400);
+  if ((await crewCount(s, t)) >= 500) return json({ error: "This voting crew is full." }, 409);
+  await s.setJSON(crewPrefix(t) + voter, { at: Date.now() }, { onlyIfNew: true });
+  return json({ ok: true, crew: await crewCount(s, t) });
+}
+
+async function voteRoute(req: Request, s: ReturnType<typeof store>) {
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  let body: any = {};
+  try { body = await req.json(); } catch { /* empty body */ }
+  const t = String(body.t || ""), r = Number(body.r), voter = String(body.voter || "");
+  if (!ID_RE.test(t) || !Number.isInteger(r) || r < 0 || !VOTER_RE.test(voter)) return json({ error: "This voting link is not valid." }, 400);
+  const doc = (await s.get(PREFIX + t, { type: "json" })) as any;
+  const round = doc && doc.rounds && doc.rounds[r];
+  if (!doc || !doc.cfg || doc.cfg.mode !== "vote" || !round) return json({ error: "This voting link is not valid." }, 400);
+  if (round.voting !== "open") return json({ error: "Voting for this round is closed.", closed: true }, 409);
+  const picks: Record<string, string> = {};
+  for (const [hi, pid] of Object.entries(body.picks || {})) {
+    const heat = round.heats[Number(hi)];
+    if (heat && heat.players.includes(String(pid))) picks[String(Number(hi))] = String(pid);
+  }
+  if (!Object.keys(picks).length) return json({ error: "Pick at least one." }, 400);
+  await s.setJSON(ballotPrefix(t, r) + voter, { picks, at: Date.now() });
+  await s.setJSON(crewPrefix(t) + voter, { at: Date.now() }, { onlyIfNew: true });
+  return json({ ok: true, picks });
+}
+
+async function votesRoute(req: Request, s: ReturnType<typeof store>) {
+  if (req.method !== "GET") return json({ error: "Method not allowed" }, 405);
+  const url = new URL(req.url);
+  const t = String(url.searchParams.get("t") || ""), r = Number(url.searchParams.get("r"));
+  if (!ID_RE.test(t) || !Number.isInteger(r) || r < 0) return json({ error: "Not found" }, 400);
+  const doc = (await s.get(PREFIX + t, { type: "json" })) as any;
+  const round = doc && doc.rounds && doc.rounds[r];
+  if (!round) return json({ error: "Not found" }, 400);
+  const { voters, counts } = await tally(s, t, r);
+  // While voting is open, only the host sees the counts, so nobody votes with the crowd.
+  let isHost = false;
+  if (round.voting === "open" && keyStatus(req) === "ok") {
+    const lock = (await s.get(LOCK_KEY, { type: "json" })) as Lock | null;
+    isHost = holdsLock(lock, req);
+  }
+  const crew = await crewCount(s, t);
+  if (round.voting === "open" && !isHost) return json({ voters, crew, voting: round.voting });
+  return json({ voters, crew, counts, voting: round.voting || null });
+}
+
 async function hostRoute(req: Request, s: ReturnType<typeof store>) {
   const auth = keyStatus(req);
   if (auth === "unset") return json({ error: "Saving is turned off: KART_ADMIN_KEY is not set on the site." }, 503);
@@ -199,6 +337,10 @@ export default async (req: Request, context: Context) => {
   }
   if (id === "signup") return signupRoute(req, s);
   if (id === "join") return joinRoute(req, s);
+  if (id === "vote") return voteRoute(req, s);
+  if (id === "votes") return votesRoute(req, s);
+  if (id === "crew") return crewRoute(req, s);
+  if (id === "speak") return speakRoute(req, s);
 
   if (req.method === "GET") {
     const auth = keyStatus(req);
