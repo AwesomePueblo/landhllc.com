@@ -14,7 +14,7 @@ export default async (req: Request) => {
         s.get(statusKey(tid), { type: "json" }) as Promise<Status | null>,
       ]);
       const writing = isWriting(status);
-      return { bank, info: { count: bank ? Object.values(bank.levels).flat().length : 0, stale: isStale(bank), writing, at: status?.at || 0, error: !writing && status?.state !== "done" && status ? status.error || "Writing the questions didn't finish. Try again." : null } };
+      return { bank, info: { count: bank ? Object.values(bank.levels).flat().length : 0, stale: isStale(bank, tid), writing, at: status?.at || 0, error: !writing && status?.state !== "done" && status ? status.error || "Writing the questions didn't finish. Try again." : null } };
     };
     if (id) {
       if (!findTopic(id)) return json({ error: "That topic isn't on the list." }, 404);

@@ -84,7 +84,7 @@ export default async (req: Request) => {
   if (!t || !mode) return;
   const [bank, status] = await Promise.all([
     s.get(bankKey(t.id), { type: "json" }) as Promise<Bank | null>, s.get(statusKey(t.id), { type: "json" }) as Promise<Status | null>]);
-  if (!isStale(bank) || isWriting(status)) return;
+  if (!isStale(bank, t.id) || isWriting(status)) return;
 
   const claim = async (keys: string[]) => {
     for (const k of keys) if ((await s.setJSON(k, { at: Date.now() }, { onlyIfNew: true })).modified) return true;

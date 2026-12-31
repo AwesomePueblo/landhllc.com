@@ -8,7 +8,7 @@ export const LEVELS = ["easy", "medium", "hard"] as const;
 export const REFRESH_DAYS = 30;
 
 const topic = (id: string, name: string, desc: string) => ({ id, name, desc });
-// Topics with no built-in questions. AI writes them the first time someone picks one.
+// Topics with no built-in questions. AI writes them after a host starts a game with one and says yes.
 export const AI_TOPICS = [
   topic("disney", "Disney and Pixar", "Animated favorites, songs and characters."),
   topic("harrypotter", "Harry Potter", "Books and movies."),
@@ -53,5 +53,7 @@ export const monthlyDollars = () => {
   const n = Number(Netlify.env.get("TRIVIA_AI_MONTHLY_DOLLARS") || 5);
   return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 5;
 };
-export const isStale = (b: Bank | null) => !b || Date.now() - b.updated > REFRESH_DAYS * 864e5;
+// Due for new questions: a month since the last ones. A topic with no questions at all is always due.
+const BUILT_IN_WRITTEN = Date.UTC(2026, 11, 29); // when the questions in trivia/bank.js were written
+export const isStale = (b: Bank | null, id: string) => Date.now() - (b?.updated ?? (isBuiltIn(id) ? BUILT_IN_WRITTEN : 0)) > REFRESH_DAYS * 864e5;
 export const isWriting = (s: Status | null) => s?.state === "writing" && Date.now() - s.at < 16 * 60e3;
