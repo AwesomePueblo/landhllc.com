@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My games - Trivia Showdown</title>
+<link rel="manifest" href="/trivia/manifest.json">
+<meta name="theme-color" content="#2a0510">
+<meta name="apple-mobile-web-app-title" content="Trivia">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="/trivia/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/trivia/favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Limelight&family=Archivo:wght@400;600;800&display=swap">
+<style>
+
+:root{color-scheme:dark;--bg:#4a0b16;--bg2:#2a0510;--ink:#fff6ee;--mute:#f3cfc8;--card:#fffaf5;--cardink:#1d1013;--gold:#ffcf33;--red:#c8102e;--ok:#26b36b;--bad:#e5484d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;
+  background:repeating-linear-gradient(90deg,#55101d 0 34px,#430a15 34px 52px,#4d0d19 52px 80px),var(--bg)}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:10px 18px;font-weight:700}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input{font:inherit;font-size:16px;border-radius:10px;border:2px solid #0000;padding:10px 12px;min-height:44px;background:#fff;color:var(--cardink)}
+.wrap{max-width:1000px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-right)) 140px max(16px,env(safe-area-inset-left))}
+.marquee{position:relative;margin:6px auto 18px;max-width:640px;padding:18px 22px;border-radius:14px;text-align:center;
+  background:linear-gradient(#1b0a0e,#2b0e14);border:6px solid #1b0a0e;
+  box-shadow:0 0 0 3px var(--gold),0 14px 30px #0008}
+.marquee::before,.marquee::after{content:"";position:absolute;left:10px;right:10px;height:8px;
+  background:radial-gradient(circle,#fff3b0 0 2.5px,#ffcf33 3px,#0000 4px) 0 0/18px 8px repeat-x}
+.marquee::before{top:4px}.marquee::after{bottom:4px}
+h1{font:400 clamp(32px,7vw,52px)/1.05 Limelight,Georgia,serif;margin:6px 0 4px;color:var(--gold)}
+.marquee p{margin:0;color:var(--mute)}
+h2{font:400 26px/1.1 Limelight,Georgia,serif;margin:0 0 10px;color:var(--gold)}
+.panel{background:#2a0610d9;border:1px solid #ffffff1f;border-radius:16px;padding:18px;margin-bottom:16px}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+.lvl{background:#ffffff12;color:var(--ink);text-align:left;border:2px solid #ffffff26;padding:14px;display:flex;flex-direction:column;gap:2px}
+.lvl b{font-size:18px}.lvl small{color:var(--mute);font-weight:400;font-size:14px}
+.lvl[aria-pressed=true]{background:var(--gold);color:#241104;border-color:var(--gold)}
+.lvl[aria-pressed=true] small{color:#4a2b06}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.seg{display:inline-flex;border-radius:12px;overflow:hidden;border:2px solid #ffffff2e}
+.seg button{border-radius:0;background:#0000;color:var(--ink);padding:8px 14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--cardink)}
+.players{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.pl{display:flex;gap:8px;align-items:center}
+.pl input{flex:1}
+.dot{width:18px;height:18px;border-radius:50%;flex:none;box-shadow:0 0 0 2px #0004}
+.ghost{background:#ffffff1a;color:var(--ink)}
+.go{background:var(--gold);color:#241104;font-size:20px;padding:14px 28px}
+.check{display:flex;gap:8px;align-items:center;min-height:44px}
+.check input{width:22px;height:22px;min-height:0}
+.muted{color:var(--mute)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.badge{display:inline-block;padding:4px 12px;border-radius:999px;background:var(--gold);color:#241104;font-weight:800;font-size:14px}
+.card{background:var(--card);color:var(--cardink);border-radius:18px;padding:clamp(16px,3vw,28px);box-shadow:0 18px 40px #0007}
+.q{font:800 clamp(21px,3.4vw,30px)/1.25 Archivo,system-ui,sans-serif;margin:6px 0 16px}
+.timer{height:10px;border-radius:9px;background:#00000014;overflow:hidden;margin-bottom:14px}
+.timer i{display:block;height:100%;background:var(--red);width:100%}
+.opts{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.opt{display:flex;gap:12px;align-items:center;text-align:left;background:#f1e6e0;color:var(--cardink);font-size:18px;padding:14px;border:3px solid #0000}
+.opt .k{flex:none;width:32px;height:32px;border-radius:8px;background:#1d1013;color:#fff;display:grid;place-items:center;font-size:15px}
+.opt:disabled{cursor:default}
+.opt.live{border-color:var(--who,#1d1013);background:#fff}
+.opt.right{background:var(--ok);color:#fff;border-color:var(--ok)}
+.opt.right .k{background:#fff;color:var(--ok)}
+.opt.wrong{background:var(--bad);color:#fff;text-decoration:line-through}
+.status{margin:14px 0 0;font-weight:700;font-size:18px;min-height:27px}
+.fact{margin:8px 0 0;color:#5b4248}
+.next{margin-top:14px;background:var(--cardink);color:#fff}
+.score{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
+.chip{display:flex;align-items:center;gap:8px;background:#ffffff14;border-radius:999px;padding:6px 12px;font-weight:700}
+.chip span{color:var(--gold)}
+.buzz{position:fixed;left:0;right:0;bottom:0;display:grid;gap:8px;padding:10px max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));background:#1b070cf0;border-top:2px solid var(--gold)}
+.buzz[hidden]{display:none}
+body.playing .marquee{display:none}
+@media(max-width:600px){.opt{font-size:17px;padding:10px 12px}.q{margin:4px 0 12px}.bz{min-height:64px}}
+.bz{min-height:76px;border-radius:16px;color:#1d1013;font-size:18px;line-height:1.15;box-shadow:inset 0 -6px 0 #0003;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.bz small{display:block;font-weight:600;font-size:13px;opacity:.75}
+.bz:disabled{opacity:.3;filter:grayscale(.6)}
+.bz.won{outline:4px solid #fff;outline-offset:-4px}
+.podium{display:flex;gap:10px;align-items:flex-end;justify-content:center;margin:10px 0 18px}
+.pod{flex:1;max-width:180px;text-align:center}
+.pod .bar{border-radius:12px 12px 0 0;display:grid;place-items:start center;padding-top:10px;font:400 32px Limelight,Georgia,serif;color:#1d1013}
+.pod b{display:block;overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid #ffffff1f}
+th{color:var(--mute);font-weight:600}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.how{margin:0;padding-left:20px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@keyframes pop{from{transform:scale(.96)}to{transform:none}}
+.card{animation:pop .18s ease-out}
+
+.wrap{padding-bottom:30px;max-width:560px}
+.marquee{padding:10px 14px;margin-bottom:14px}
+.marquee h1{font-size:30px}
+.big{font:400 clamp(30px,9vw,44px)/1.1 Limelight,Georgia,serif;color:var(--gold);margin:0 0 6px}
+.ans{display:grid;gap:10px}
+.pick{display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:#fff;font-size:20px;min-height:72px;padding:12px 14px;border-radius:16px;box-shadow:inset 0 -6px 0 #0003;touch-action:manipulation}
+.pick .k{flex:none;width:36px;height:36px;border-radius:10px;background:#0003;display:grid;place-items:center;font-size:18px}
+.k0{background:#d6223a}.k1{background:#1f6fd1}.k2{background:#b98500}.k3{background:#21944e}
+.pick:disabled{opacity:.35}
+.pick.mine{opacity:1;outline:4px solid #fff;outline-offset:-4px}
+.qtext{font:800 21px/1.3 Archivo,system-ui,sans-serif;margin:0 0 14px}
+.result{border-radius:18px;padding:22px;text-align:center;color:#fff}
+.result.ok{background:var(--ok)}.result.no{background:#6b1a26}
+.result .pts{font:400 48px/1 Limelight,Georgia,serif}
+.err{color:#ffb4b4;font-weight:700}
+.scoring{max-width:640px;margin:0 auto 14px;padding:8px 14px;border-radius:12px;background:#1b070ccc;border:1px solid #ffcf3366;text-align:center;font-size:15px;line-height:1.35}
+.scoring b{color:var(--gold)}
+.acct,.foot a{color:var(--gold)}
+.foot{text-align:center;margin:18px 0 0;font-size:15px;color:var(--mute)}
+.foot a{display:inline-block;padding:10px 8px}
+
+form{display:grid;gap:12px;max-width:420px}
+label.f{display:grid;gap:4px;font-weight:600}
+.stats{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));margin:0 0 6px}
+.stats div{background:#ffffff12;border-radius:12px;padding:12px;text-align:center}
+.stats b{display:block;font:400 30px/1.1 Limelight,Georgia,serif;color:var(--gold)}
+.g{border-top:1px solid #ffffff1f;padding:12px 0;display:grid;gap:2px}
+.g b{font-size:18px}
+.link{background:none;color:var(--gold);text-decoration:underline;padding:10px 0;font-weight:600}
+.err{color:#ffd0d2;font-weight:700;margin:0}
+.danger{background:var(--bad);color:#fff}
+</style>
+</head>
+<body>
+<div class="wrap" style="max-width:640px">
+  <header class="marquee"><h1>My games</h1></header>
+  <main id="app"><p class="muted">Loading…</p></main>
+  <p class="foot"><a href="/trivia/">Main screen</a> <a href="/trivia/play/">Join a game</a> <a href="/trivia/privacy/">Privacy</a></p>
+</div>
+<script src="/trivia/auth.js"></script>
+<script>
+{
+const A=TriviaAuth,$=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ord=n=>{const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])};
+const LEVELS={easy:'Popcorn',medium:'Matinee',hard:'Director\'s cut',expert:'Film buff',climb:'The full feature'};
+// Where to go back to after signing in. Only pages inside the game are allowed.
+const okNext=n=>typeof n==='string'&&/^\/trivia\/[\w\/?=&-]*$/.test(n);
+let next=new URLSearchParams(location.search).get('next');
+try{if(okNext(next))sessionStorage.setItem('mts-next',next);else next=sessionStorage.getItem('mts-next')}catch(e){}
+if(!okNext(next))next='/trivia/';
+let view='in',set=null,user=null,data=null,msg='',err='',busy=false,sure=false,email='';
+
+function formHTML(){
+  if(view==='sent')return `<section class="panel"><h2>Check your email</h2><p style="margin:0">${esc(msg)}</p><button class="link" data-v="in">Back to sign in</button></section>`;
+  const up=view==='up',forgot=view==='forgot',reset=view==='reset';
+  const title=up?'Create an account':forgot?'Reset your password':reset?'Choose a new password':'Sign in';
+  return `<section class="panel"><h2>${title}</h2><p class="muted" style="margin:0 0 12px">${reset?'Then you\'re all set.':forgot?'We\'ll email you a link.':'An account saves your games, scores and wins. You never need one to play.'}</p>
+    ${!forgot&&!reset&&set.providers.google?'<button class="ghost" data-act="google" style="margin-bottom:14px">Continue with Google</button>':''}
+    <form id="f">
+      ${up?'<label class="f">Name<input id="name" maxlength="18" autocomplete="nickname" required></label>':''}
+      ${reset?'':`<label class="f">Email<input id="email" type="email" autocomplete="email" required value="${esc(email)}"></label>`}
+      ${forgot?'':`<label class="f">Password<input id="pw" type="password" minlength="8" autocomplete="${up||reset?'new-password':'current-password'}" required></label>`}
+      ${up?'<label class="check"><input type="checkbox" id="age" required>I\'m 13 or older</label>':''}
+      ${err?`<p class="err" role="alert">${esc(err)}</p>`:''}
+      <button class="go" type="submit" ${busy?'disabled':''}>${busy?'One moment…':up?'Create account':forgot?'Email me a link':reset?'Save password':'Sign in'}</button>
+    </form>
+    ${reset?'':`<div class="row" style="margin-top:8px;gap:18px">${view!=='in'?'<button class="link" data-v="in">I have an account</button>':''}${!up&&!set.disableSignup?'<button class="link" data-v="up">Create an account</button>':''}${!forgot?'<button class="link" data-v="forgot">Forgot password?</button>':''}</div>`}</section>`;
+}
+function gamesHTML(){
+  if(!data)return `<section class="panel">${err?`<p class="err">${esc(err)}</p><button class="ghost" data-act="retry" style="margin-top:12px">Try again</button>`:'<p class="muted" style="margin:0">Loading your games…</p>'}</section>`;
+  const g=data.games,played=g.filter(x=>x.place),wins=played.filter(x=>x.place===1&&x.score>0).length,asked=played.reduce((a,x)=>a+x.asked,0),right=played.reduce((a,x)=>a+x.right,0),fast=played.map(x=>x.fast).filter(x=>x!=null);
+  if(!g.length)return '<section class="panel"><h2>No games yet</h2><p class="muted" style="margin:0">Games you finish while signed in show up here.</p></section>';
+  return `<section class="panel"><h2>Stats</h2><div class="stats"><div><b>${played.length}</b>played</div><div><b>${g.filter(x=>x.hosted).length}</b>hosted</div><div><b>${wins}</b>won</div><div><b>${asked?Math.round(right/asked*100)+'%':'–'}</b>right</div><div><b>${played.length?Math.max(...played.map(x=>x.score)):'–'}</b>best score</div><div><b>${fast.length?Math.min(...fast).toFixed(1)+'s':'–'}</b>fastest</div></div>${data.total>g.length?`<p class="muted" style="margin:0">From your last ${g.length} games.</p>`:''}</section>
+  <section class="panel"><h2>History</h2>${g.map(x=>`<div class="g"><b>${esc(x.topic||'Trivia')}${LEVELS[x.level]?` · ${LEVELS[x.level]}`:''}</b><span>${x.place?`${ord(x.place)} of ${x.players} with ${x.score} points, ${x.right} of ${x.asked} right`:`Hosted for ${x.players} player${x.players===1?'':'s'}, ${x.asked} question${x.asked===1?'':'s'}`}</span><span class="muted">${new Date(x.at).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'})}${x.top>0?` · ${esc(x.winner)} won with ${x.top}`:''}</span></div>`).join('')}</section>`;
+}
+function render(){
+  const app=$('app');
+  if(!set){app.innerHTML='<section class="panel"><h2>Accounts aren\'t open yet</h2><p class="muted" style="margin:0">You can host and join games without one.</p></section>';return}
+  if(!user||view==='reset'){app.innerHTML=formHTML();return}
+  app.innerHTML=`<section class="panel"><p style="font-size:20px;margin:0 0 12px">Hi, <b>${esc(user.name||user.email)}</b></p>${msg?`<p style="margin:0 0 12px">${esc(msg)}</p>`:''}<div class="row"><a href="${esc(next)}"><button class="go" tabindex="-1">${/[?]g=/.test(next)?'Back to my game':'Play'}</button></a><button class="ghost" data-act="out">Sign out</button></div></section>${gamesHTML()}
+    <section class="panel"><h2>Delete my account</h2><p class="muted" style="margin:0 0 12px">This removes your account and all your saved games for good.</p>${err&&data?`<p class="err">${esc(err)}</p>`:''}<button class="${sure?'danger':'ghost'}" data-act="delete" ${busy?'disabled':''}>${sure?'Yes, delete everything':'Delete my account'}</button></section>`;
+}
+async function games(){
+  data=null;err='';render();
+  try{await A.refreshSession();const r=await fetch('/api/trivia-account',{cache:'no-store'}),b=await r.json();if(!r.ok)throw new Error(b.error);data=b}catch(e){err=e.message||'Could not load your games.'}
+  render();
+}
+const plain=e=>e.status===429?'Too many tries. Wait 15 minutes, then check your inbox or try again.':/not confirmed/i.test(e.message)?'Confirm your email first. Look for the link we sent you.':/no user found|password invalid|invalid_grant|invalid/i.test(e.message)&&view==='in'?'That email and password don\'t match.':/already/i.test(e.message)?'That email already has an account. Sign in instead.':e.message||'Something went wrong. Try again.';
+document.addEventListener('submit',async e=>{
+  e.preventDefault();if(busy)return;
+  const v=id=>$(id)?$(id).value.trim():'',pw=$('pw')?$('pw').value:'',name=v('name');if($('email'))email=v('email');
+  busy=true;err='';e.target.querySelector('[type=submit]').disabled=true;
+  try{
+    if(view==='in')user=await A.login(email,pw);
+    else if(view==='up'){
+      const u=await A.signup(email,pw,{full_name:name});
+      if(set.autoconfirm)user=u;else{view='sent';msg=`We sent a link to ${email}. Open it to finish making your account.`}
+    }
+    else if(view==='forgot'){await A.requestPasswordRecovery(email);view='sent';msg=`If ${email} has an account, a link to reset the password is on its way.`}
+    else if(view==='reset'){user=await A.updateUser({password:pw});view='in';msg='Your new password is saved.'}
+  }catch(x){err=plain(x)}
+  busy=false;
+  if(user&&view!=='reset')games();else render();
+});
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-v],[data-act]');if(!b)return;
+  if(b.dataset.v){if($('email'))email=$('email').value.trim();view=b.dataset.v;err='';msg='';render();return}
+  const a=b.dataset.act;
+  if(a==='google')try{A.oauthLogin('google')}catch(x){} // the page moves to Google
+  if(a==='retry')games();
+  if(a==='out'){await A.logout().catch(()=>{});user=null;data=null;msg='';err='';view='in';render()}
+  if(a==='delete'){
+    if(!sure){sure=true;render();return}
+    busy=true;err='';render();
+    try{await A.refreshSession();const r=await fetch('/api/trivia-account',{method:'DELETE'}),j=await r.json();if(!r.ok)throw new Error(j.error);await A.logout().catch(()=>{});user=null;data=null;view='sent';msg='Your account and saved games are deleted.'}catch(x){err=x.message}
+    busy=false;sure=false;render();
+    if(!user)$('app').querySelector('h2').textContent='Done';
+  }
+});
+(async()=>{
+  try{set=await A.getSettings();if(!set||!set.providers)set=null}catch(e){set=null}
+  if(!set){render();return}
+  try{const c=await A.handleAuthCallback();if(c){user=c.user;if(c.type==='recovery')view='reset';if(c.type==='confirmation')msg='Your email is confirmed.'}}catch(e){err='That link has expired or was already used. Try signing in.'}
+  if(!user)user=await A.getUser();
+  if(user&&view!=='reset')games();else render();
+})();
+}
+</script>
+<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/trivia/sw.js',{scope:'/trivia/'}).catch(()=>{}));</script>
+</body>
+</html>

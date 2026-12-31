@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Play Trivia Showdown</title>
+<link rel="manifest" href="/trivia/manifest.json">
+<meta name="theme-color" content="#2a0510">
+<meta name="apple-mobile-web-app-title" content="Trivia">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="/trivia/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/trivia/favicon-32.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Limelight&family=Archivo:wght@400;600;800&display=swap">
 <style>
@@ -104,6 +111,9 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 .err{color:#ffb4b4;font-weight:700}
 .scoring{max-width:640px;margin:0 auto 14px;padding:8px 14px;border-radius:12px;background:#1b070ccc;border:1px solid #ffcf3366;text-align:center;font-size:15px;line-height:1.35}
 .scoring b{color:var(--gold)}
+.acct,.foot a{color:var(--gold)}
+.foot{text-align:center;margin:18px 0 0;font-size:15px;color:var(--mute)}
+.foot a{display:inline-block;padding:10px 8px}
 </style>
 </head>
 <body>
@@ -111,7 +121,9 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
   <header class="marquee"><h1>Trivia showdown</h1></header>
   <p class="scoring" id="scoring"></p>
   <main id="app"><p class="muted">Loading…</p></main>
+<p class="foot" id="foot"></p>
 </div>
+<script src="/trivia/acct.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -148,6 +160,8 @@ function scoring(){
 }
 function render(){
   const app=$('app');$('scoring').innerHTML=scoring();
+  const back=code?`/trivia/play/?g=${code}`:'/trivia/play/';
+  $('foot').innerHTML=!st||st.state==='lobby'||st.state==='end'?`${TriviaAcct.link(back)}${code?'':' <a href="/trivia/">Host a game</a> <a href="/trivia/privacy/">Privacy</a>'}`:'';
   if(!code){app.innerHTML=codeHTML();return}
   if(!st){app.innerHTML=err?codeHTML():'<p class="muted">Finding your game…</p>';return}
   const me=st.you;
@@ -174,7 +188,7 @@ function render(){
   if(st.state==='reveal'){
     const q=st.question,last=me&&me.last,ok=last&&last.pts>0;
     const first=st.firstPid&&st.board.find(b=>b.id===st.firstPid),secs=first&&first.last&&first.last.ms!=null?`, in ${(first.last.ms/1000).toFixed(1)} seconds`:'';
-    const fastest=!first?'Nobody got that one.':first.id===pid?`<b>You</b> were the fastest${secs}!`:`<b>${esc(first.name)}</b> got it right the fastest${secs}.`;
+    const fastest=!first?'Nobody got that one.':me&&first.id===me.id?`<b>You</b> were the fastest${secs}!`:`<b>${esc(first.name)}</b> got it right the fastest${secs}.`;
     app.innerHTML=`<div class="result ${ok?'ok':'no'}">${ok?`<div class="big" style="color:#fff">Correct!</div><div class="pts">+${last.pts}</div><p style="margin:6px 0 0">${q.pts} for the right answer + ${last.pts-q.pts} speed bonus</p><p style="margin:8px 0 0">The answer was <b>${esc(q.opts[q.ans])}</b>.</p>`
       :`<div class="big" style="color:#fff">${last&&last.k!=null?'Not quite':'No answer'}</div><p style="margin:0">The answer was <b>${esc(q.opts[q.ans])}</b>.</p>`}</div>
       <section class="panel" style="margin-top:14px"><p style="margin:0 0 8px;font-size:20px;color:var(--gold)">${fastest}</p><p style="margin:0;font-size:18px">${me?`You're in <b>${ord(st.rank)}</b> place with <b>${me.score}</b> points.`:''}</p>${q.fact?`<p class="muted" style="margin:8px 0 0">${esc(q.fact)}</p>`:''}<p class="muted" style="margin:8px 0 0">Next question coming up…</p><button class="ghost" data-act="home" style="margin-top:12px">Back to main screen</button></section>`;
@@ -187,22 +201,30 @@ function render(){
     app.innerHTML=`<section class="panel" style="text-align:center"><p class="big">${top&&st.board.filter(b=>b.score===top.score).length>1?(me&&me.score===top.score?'You tied for first!':'It\'s a tie!'):me&&st.rank===1?'You win!':top?`${esc(top.name)} wins!`:'Game over'}</p>${me?`<p style="font-size:20px;margin:0">You finished <b>${ord(st.rank)}</b> with <b>${me.score}</b> points.</p>`:''}${rank.length?podium:''}<p class="muted">Thanks for playing! Stay here if the host plays again with the same players, or go back to enter a new code.</p><button class="ghost" data-act="home" style="margin-top:12px">Back to main screen</button></section>`;
   }
 }
+let fails=0,linked='';
 async function refresh(){
   if(!code||sending)return;
   try{
-    st=await api(`state?code=${code}&pid=${pid}`);
+    // The server only looks up this phone's answer the first time, after the page loads.
+    const mine=picked!=null?`&k=${picked}`:lastKey?'&mine=0':'',was=code;
+    const got=await api(`state?code=${code}&pid=${pid}${mine}`);
+    if(was!==code||sending)return; // left the game or tapped an answer while waiting
+    st=got;fails=0;
+    // Signed in after joining? Tell the game, so it's saved to the account.
+    const joined=st.you?!st.you.removed&&st.you.name:st.joinedName;
+    if(joined&&TriviaAcct.user&&linked!==code&&st.state!=='end'){linked=code;api('join',{method:'POST',body:JSON.stringify({code,pid,name:joined})}).catch(()=>{})}
     if(err&&!/name|full|removed/i.test(err))err='';
     const key=`${st.state}:${st.qi}`;
     if(key!==lastKey){
       const wasReading=lastKey===`reading:${st.qi}`,elapsed=st.elapsed||0;
-      lastKey=key;picked=null;err='';
+      lastKey=key;picked=st.state==='question'&&!mine&&st.mine!=null?st.mine:null;err='';
       // The countdown follows the game clock. The speed bonus is timed from when the choices showed on this
       // phone, so waiting on an update costs nothing. A phone that reloads or wakes up late gets no fresh start.
       if(st.state==='question'){clockAt=performance.now()-elapsed;shownAt=wasReading&&elapsed<3000?performance.now():clockAt}
       render();
     }
     else if((st.state!=='question'||editing)&&!(document.activeElement&&document.activeElement.tagName==='INPUT'))render();
-  }catch(e){if(e.status===410||e.status===400){err=e.message;st=null;if(e.status===410)code='';render()}}
+  }catch(e){fails++;if(e.status===410||e.status===400){err=e.message;st=null;if(e.status===410)code='';render()}}
 }
 setInterval(()=>{
   if(!st||st.state!=='question')return;
@@ -213,25 +235,38 @@ setInterval(()=>{
 },200);
 document.addEventListener('submit',async e=>{
   e.preventDefault();
-  if(e.target.id==='codeform'){code=($('code').value||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);err='';history.replaceState(null,'',`?g=${code}`);render();refresh()}
+  if(e.target.id==='codeform'){code=($('code').value||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);err='';history.replaceState(null,'',`?g=${code}`);render();tick()}
   if(e.target.id==='nameform'){
     const name=$('name').value.trim();if(!name){err='Type your name to join.';render();return}
-    try{await api('join',{method:'POST',body:JSON.stringify({code,pid,name})});lsSet('mts-name',name);err='';editing=false;await refresh();render()}
+    try{await api('join',{method:'POST',body:JSON.stringify({code,pid,name})});lsSet('mts-name',name);err='';editing=false;linked=TriviaAcct.user?code:'';await tick();render()}
     catch(x){err=x.message;render()}
   }
 });
 document.addEventListener('click',async e=>{
   if(e.target.closest('[data-act=rename]')){editing=true;render();return}
-  if(e.target.closest('[data-act=home]')){code='';st=null;err='';lastKey='';picked=null;editing=false;history.replaceState(null,'',location.pathname);render();return}
+  if(e.target.closest('[data-act=home]')){code='';st=null;err='';lastKey='';linked='';picked=null;editing=false;history.replaceState(null,'',location.pathname);render();return}
   const b=e.target.closest('.pick');if(!b||b.disabled||!st)return;
   const k=+b.dataset.k,ms=Math.round(performance.now()-shownAt);
-  picked=k;render();sending=true;
+  picked=k;sending=true;render();
   try{await api('answer',{method:'POST',body:JSON.stringify({code,pid,qi:st.qi,k,ms})});err=''}
   catch(x){if(!x.body||!x.body.locked){picked=null;err=x.message}}
-  sending=false;render();
+  sending=false;render();tick();
 });
-render();refresh();setInterval(()=>{if(!document.hidden)refresh()},1000);
+// The server says how long to wait before the next check-in. After an error, wait longer each time.
+// A little randomness keeps a room full of phones from checking in at the same instant.
+let loop=null;
+async function tick(){
+  clearTimeout(loop);
+  if(!document.hidden)await refresh();
+  clearTimeout(loop);
+  const w=sending?500:fails?Math.min(15000,1000*2**fails):!code||document.hidden?5000:(st&&st.wait)||1000;
+  loop=setTimeout(tick,w*(.9+Math.random()*.2));
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
+render();tick();
+TriviaAcct.ready.then(()=>{if(TriviaAcct.on&&!(document.activeElement&&document.activeElement.tagName==='INPUT'&&document.activeElement.value)&&(!st||st.state==='lobby'||st.state==='end'))render()});
 }
 </script>
+<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/trivia/sw.js',{scope:'/trivia/'}).catch(()=>{}));</script>
 </body>
 </html>

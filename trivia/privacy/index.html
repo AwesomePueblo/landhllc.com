@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Privacy - Trivia Showdown</title>
+<link rel="manifest" href="/trivia/manifest.json">
+<meta name="theme-color" content="#2a0510">
+<meta name="apple-mobile-web-app-title" content="Trivia">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="/trivia/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/trivia/favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Limelight&family=Archivo:wght@400;600;800&display=swap">
+<style>
+
+:root{color-scheme:dark;--bg:#4a0b16;--bg2:#2a0510;--ink:#fff6ee;--mute:#f3cfc8;--card:#fffaf5;--cardink:#1d1013;--gold:#ffcf33;--red:#c8102e;--ok:#26b36b;--bad:#e5484d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;
+  background:repeating-linear-gradient(90deg,#55101d 0 34px,#430a15 34px 52px,#4d0d19 52px 80px),var(--bg)}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:10px 18px;font-weight:700}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input{font:inherit;font-size:16px;border-radius:10px;border:2px solid #0000;padding:10px 12px;min-height:44px;background:#fff;color:var(--cardink)}
+.wrap{max-width:1000px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-right)) 140px max(16px,env(safe-area-inset-left))}
+.marquee{position:relative;margin:6px auto 18px;max-width:640px;padding:18px 22px;border-radius:14px;text-align:center;
+  background:linear-gradient(#1b0a0e,#2b0e14);border:6px solid #1b0a0e;
+  box-shadow:0 0 0 3px var(--gold),0 14px 30px #0008}
+.marquee::before,.marquee::after{content:"";position:absolute;left:10px;right:10px;height:8px;
+  background:radial-gradient(circle,#fff3b0 0 2.5px,#ffcf33 3px,#0000 4px) 0 0/18px 8px repeat-x}
+.marquee::before{top:4px}.marquee::after{bottom:4px}
+h1{font:400 clamp(32px,7vw,52px)/1.05 Limelight,Georgia,serif;margin:6px 0 4px;color:var(--gold)}
+.marquee p{margin:0;color:var(--mute)}
+h2{font:400 26px/1.1 Limelight,Georgia,serif;margin:0 0 10px;color:var(--gold)}
+.panel{background:#2a0610d9;border:1px solid #ffffff1f;border-radius:16px;padding:18px;margin-bottom:16px}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+.lvl{background:#ffffff12;color:var(--ink);text-align:left;border:2px solid #ffffff26;padding:14px;display:flex;flex-direction:column;gap:2px}
+.lvl b{font-size:18px}.lvl small{color:var(--mute);font-weight:400;font-size:14px}
+.lvl[aria-pressed=true]{background:var(--gold);color:#241104;border-color:var(--gold)}
+.lvl[aria-pressed=true] small{color:#4a2b06}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.seg{display:inline-flex;border-radius:12px;overflow:hidden;border:2px solid #ffffff2e}
+.seg button{border-radius:0;background:#0000;color:var(--ink);padding:8px 14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--cardink)}
+.players{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.pl{display:flex;gap:8px;align-items:center}
+.pl input{flex:1}
+.dot{width:18px;height:18px;border-radius:50%;flex:none;box-shadow:0 0 0 2px #0004}
+.ghost{background:#ffffff1a;color:var(--ink)}
+.go{background:var(--gold);color:#241104;font-size:20px;padding:14px 28px}
+.check{display:flex;gap:8px;align-items:center;min-height:44px}
+.check input{width:22px;height:22px;min-height:0}
+.muted{color:var(--mute)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.badge{display:inline-block;padding:4px 12px;border-radius:999px;background:var(--gold);color:#241104;font-weight:800;font-size:14px}
+.card{background:var(--card);color:var(--cardink);border-radius:18px;padding:clamp(16px,3vw,28px);box-shadow:0 18px 40px #0007}
+.q{font:800 clamp(21px,3.4vw,30px)/1.25 Archivo,system-ui,sans-serif;margin:6px 0 16px}
+.timer{height:10px;border-radius:9px;background:#00000014;overflow:hidden;margin-bottom:14px}
+.timer i{display:block;height:100%;background:var(--red);width:100%}
+.opts{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.opt{display:flex;gap:12px;align-items:center;text-align:left;background:#f1e6e0;color:var(--cardink);font-size:18px;padding:14px;border:3px solid #0000}
+.opt .k{flex:none;width:32px;height:32px;border-radius:8px;background:#1d1013;color:#fff;display:grid;place-items:center;font-size:15px}
+.opt:disabled{cursor:default}
+.opt.live{border-color:var(--who,#1d1013);background:#fff}
+.opt.right{background:var(--ok);color:#fff;border-color:var(--ok)}
+.opt.right .k{background:#fff;color:var(--ok)}
+.opt.wrong{background:var(--bad);color:#fff;text-decoration:line-through}
+.status{margin:14px 0 0;font-weight:700;font-size:18px;min-height:27px}
+.fact{margin:8px 0 0;color:#5b4248}
+.next{margin-top:14px;background:var(--cardink);color:#fff}
+.score{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
+.chip{display:flex;align-items:center;gap:8px;background:#ffffff14;border-radius:999px;padding:6px 12px;font-weight:700}
+.chip span{color:var(--gold)}
+.buzz{position:fixed;left:0;right:0;bottom:0;display:grid;gap:8px;padding:10px max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));background:#1b070cf0;border-top:2px solid var(--gold)}
+.buzz[hidden]{display:none}
+body.playing .marquee{display:none}
+@media(max-width:600px){.opt{font-size:17px;padding:10px 12px}.q{margin:4px 0 12px}.bz{min-height:64px}}
+.bz{min-height:76px;border-radius:16px;color:#1d1013;font-size:18px;line-height:1.15;box-shadow:inset 0 -6px 0 #0003;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.bz small{display:block;font-weight:600;font-size:13px;opacity:.75}
+.bz:disabled{opacity:.3;filter:grayscale(.6)}
+.bz.won{outline:4px solid #fff;outline-offset:-4px}
+.podium{display:flex;gap:10px;align-items:flex-end;justify-content:center;margin:10px 0 18px}
+.pod{flex:1;max-width:180px;text-align:center}
+.pod .bar{border-radius:12px 12px 0 0;display:grid;place-items:start center;padding-top:10px;font:400 32px Limelight,Georgia,serif;color:#1d1013}
+.pod b{display:block;overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid #ffffff1f}
+th{color:var(--mute);font-weight:600}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.how{margin:0;padding-left:20px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@keyframes pop{from{transform:scale(.96)}to{transform:none}}
+.card{animation:pop .18s ease-out}
+
+.wrap{padding-bottom:30px;max-width:560px}
+.marquee{padding:10px 14px;margin-bottom:14px}
+.marquee h1{font-size:30px}
+.big{font:400 clamp(30px,9vw,44px)/1.1 Limelight,Georgia,serif;color:var(--gold);margin:0 0 6px}
+.ans{display:grid;gap:10px}
+.pick{display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:#fff;font-size:20px;min-height:72px;padding:12px 14px;border-radius:16px;box-shadow:inset 0 -6px 0 #0003;touch-action:manipulation}
+.pick .k{flex:none;width:36px;height:36px;border-radius:10px;background:#0003;display:grid;place-items:center;font-size:18px}
+.k0{background:#d6223a}.k1{background:#1f6fd1}.k2{background:#b98500}.k3{background:#21944e}
+.pick:disabled{opacity:.35}
+.pick.mine{opacity:1;outline:4px solid #fff;outline-offset:-4px}
+.qtext{font:800 21px/1.3 Archivo,system-ui,sans-serif;margin:0 0 14px}
+.result{border-radius:18px;padding:22px;text-align:center;color:#fff}
+.result.ok{background:var(--ok)}.result.no{background:#6b1a26}
+.result .pts{font:400 48px/1 Limelight,Georgia,serif}
+.err{color:#ffb4b4;font-weight:700}
+.scoring{max-width:640px;margin:0 auto 14px;padding:8px 14px;border-radius:12px;background:#1b070ccc;border:1px solid #ffcf3366;text-align:center;font-size:15px;line-height:1.35}
+.scoring b{color:var(--gold)}
+.acct,.foot a{color:var(--gold)}
+.foot{text-align:center;margin:18px 0 0;font-size:15px;color:var(--mute)}
+.foot a{display:inline-block;padding:10px 8px}
+
+.panel h3{margin:18px 0 4px;color:var(--gold);font-size:18px}.panel p{margin:0 0 8px}
+</style>
+</head>
+<body>
+<div class="wrap" style="max-width:720px">
+  <header class="marquee"><h1>Privacy</h1></header>
+  <main class="panel">
+    <p class="muted">Last updated December 31, 2026. Trivia Showdown is made by L and H LLC.</p>
+    <p>You can host and play without an account. We don't show ads, and we don't sell your information.</p>
+    <h3>When you play</h3>
+    <p>We store the name you type, a random id for your device, your answers and how fast you gave them, so the game can keep score. Everyone in the game can see your name and scores. Please use a first name or nickname.</p>
+    <h3>If you make an account</h3>
+    <p>We store your email address, your name, and the results of games you finish while signed in: the date, topic, your score and place, how many people played, and the winner's game name and score. Your history is shown only to you.</p>
+    <p>If you sign in with Google, Google shares your email address and basic profile with us.</p>
+    <h3>On your device</h3>
+    <p>Your browser keeps your name, game settings, the questions you've already seen, and your sign-in.</p>
+    <h3>Services we use</h3>
+    <p>Netlify runs the website, sign-in and storage. Google Fonts supplies the lettering, so Google sees your device's internet address when the page loads. Some questions are written by AI from Anthropic. Players' names, answers and accounts are never sent to it.</p>
+    <h3>Children</h3>
+    <p>Accounts are for people 13 and older. Children can play in a game run by an adult without an account. Use a nickname for them.</p>
+    <h3>Deleting your information</h3>
+    <p>To delete your account and your saved games, open <a class="acct" href="/trivia/account/">My games</a> and tap Delete my account. To have a name removed from a finished game, contact us through <a class="acct" href="https://landhllc.com">landhllc.com</a>.</p>
+  </main>
+  <p class="foot"><a href="/trivia/">Main screen</a> <a href="/trivia/play/">Join a game</a></p>
+</div>
+<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/trivia/sw.js',{scope:'/trivia/'}).catch(()=>{}));</script>
+</body>
+</html>

@@ -2,9 +2,16 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Trivia Showdown</title>
 <meta name="description" content="A trivia party game with movies, general knowledge and more. One screen shows the questions, and everyone plays on their own phone by scanning a QR code.">
+<link rel="manifest" href="/trivia/manifest.json">
+<meta name="theme-color" content="#2a0510">
+<meta name="apple-mobile-web-app-title" content="Trivia">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="/trivia/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/trivia/favicon-32.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Limelight&family=Archivo:wght@400;600;800&display=swap">
 <style>
@@ -113,6 +120,9 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 .answered{font-weight:800;font-size:18px;color:#5b4248}
 .scoring{max-width:640px;margin:0 auto 14px;padding:8px 14px;border-radius:12px;background:#1b070ccc;border:1px solid #ffcf3366;text-align:center;font-size:15px;line-height:1.35}
 .scoring b{color:var(--gold)}
+.acct,.foot a{color:var(--gold)}
+.foot{text-align:center;margin:18px 0 0;font-size:15px;color:var(--mute)}
+.foot a{display:inline-block;padding:10px 8px}
 </style>
 </head>
 <body>
@@ -120,9 +130,11 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
   <header class="marquee"><h1>Trivia showdown</h1><p>Everyone plays on their own phone. Fastest right answer scores the most.</p></header>
   <p class="scoring" id="scoring"></p>
   <main id="app"><p class="muted">Loading…</p></main>
+  <p class="foot" id="foot"></p>
 </div>
 <script src="/tournament/qrcode.js"></script>
 <script src="/trivia/bank.js"></script>
+<script src="/trivia/acct.js"></script>
 <script>
 {
 const LVL={easy:{name:'Popcorn',pts:100},medium:{name:'Matinee',pts:200},hard:{name:'Director\'s cut',pts:300},expert:{name:'Film buff',pts:500}};
@@ -295,6 +307,7 @@ function scoring(){
 function render(){
   const app=$('app');
   document.body.classList.toggle('playing',!!(st&&(st.state==='question'||st.state==='reveal')));
+  $('foot').innerHTML=!game?`<a href="/trivia/play/">Have a game code? Join a game</a> ${TriviaAcct.link('/trivia/')} <a href="/trivia/privacy/">Privacy</a>`:!st||st.state==='end'?TriviaAcct.link('/trivia/'):'';
   if(!game){app.innerHTML=setupHTML();$('scoring').innerHTML=scoring();return}
   $('scoring').innerHTML=scoring();
   if(!st){app.innerHTML='<p class="muted">Loading…</p>';return}
@@ -306,7 +319,7 @@ function qrSvg(text){try{const q=qrcode(0,'M');q.addData(text);q.make();return q
 async function refresh(){
   if(!game)return;
   try{
-    const prev=st;st=await api(`state?code=${game.code}&host=1`);msg='';
+    const prev=st;st=await api(`state?code=${game.code}&host=1`);msg='';fails=0;
     const key=`${st.state}:${st.qi}`;
     if(key!==lastKey){
       lastKey=key;
@@ -321,6 +334,7 @@ async function refresh(){
       if(players&&st.answered>=players)doReveal();
     }else if(st.state==='lobby'&&JSON.stringify(prev&&prev.lobby)!==JSON.stringify(st.lobby))render();
   }catch(e){
+    fails++;
     if(e.status===410){game=null;st=null;lsSet('mts-host-game',null);msg='That game ended. Start a new one.';render()}
   }
 }
@@ -332,7 +346,7 @@ setInterval(()=>{
   const s=$('secs');if(s)s.textContent=Math.ceil(left);
   if(left<=0)doReveal();
 },200);
-async function doOpen(){if(opening||!st||st.state!=='reading')return;opening=true;try{await host('open');await refresh()}catch(e){readShown=performance.now()}opening=false}
+async function doOpen(){if(opening||!st||st.state!=='reading')return;opening=true;try{await host('open');await refresh();startPolling()}catch(e){readShown=performance.now()}opening=false}
 setInterval(()=>{
   if(!cfg.auto||!st||st.state!=='reading'||lastKey!==`reading:${st.qi}`)return;
   const s=$('autosecs');if(s)s.textContent=autoLeft();
@@ -340,7 +354,18 @@ setInterval(()=>{
   // Let the computer voice finish the question first, but never wait more than 15 extra seconds for it.
   if(waited>=cfg.auto&&!(window.speechSynthesis&&speechSynthesis.speaking&&waited<cfg.auto+15))doOpen();
 },200);
-function startPolling(){clearInterval(poll);poll=setInterval(()=>{if(!document.hidden)refresh()},1000);refresh()}
+// The server says how long to wait before the next check-in. After an error, wait longer each time.
+let fails=0;
+function startPolling(){
+  clearTimeout(poll);
+  const mine=game;
+  (async function tick(){
+    if(!document.hidden)await refresh();
+    if(game!==mine)return;
+    clearTimeout(poll);poll=setTimeout(tick,fails?Math.min(15000,1000*2**fails):document.hidden?5000:(st&&st.wait)||1000);
+  })();
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&game)startPolling()});
 
 /* ---------- Events ---------- */
 document.addEventListener('click',async e=>{
@@ -359,18 +384,18 @@ document.addEventListener('click',async e=>{
     else if(a==='create'){
       beep('tick');b.disabled=true;
       const inf=packInfo[cfg.pack];if(inf&&inf.ai&&inf.stale&&!inf.writing){inf.stale=false;askAI(cfg.pack).catch(()=>{})} // new questions once a month, ready for a later game
-      const r=await api('new',{method:'POST',body:JSON.stringify({cfg:{secs:cfg.secs,level:cfg.level},deck:buildDeck(cfg.pack,cfg.level,cfg.count)})});
+      const r=await api('new',{method:'POST',body:JSON.stringify({cfg:{secs:cfg.secs,level:cfg.level,topic:setName()},deck:buildDeck(cfg.pack,cfg.level,cfg.count)})});
       game={code:r.code,token:r.token};lsSet('mts-host-game',JSON.stringify(game));st=null;lastKey='';render();startPolling();
     }
-    else if(a==='start'){beep('start');say('');await host('start');await refresh()}
+    else if(a==='start'){beep('start');say('');await host('start');startPolling()}
     else if(a==='reveal')doReveal();
     else if(a==='open'){b.disabled=true;await doOpen();b.disabled=false}
     else if(a==='say'){const r=cfg.read;cfg.read=true;say(st.question.q);cfg.read=r}
-    else if(a==='next'){await host('next');await refresh()}
+    else if(a==='next'){await host('next');startPolling()}
     else if(a==='end'){await host('end');await refresh()}
     else if(a==='remove'){await host('remove',{pid:b.dataset.pid});await refresh();render()}
-    else if(a==='again'){if(!PACKS[cfg.pack])await loadPack(cfg.pack);await host('restart',{deck:buildDeck(cfg.pack,cfg.level,cfg.count),cfg:{secs:cfg.secs}});lastKey='';await refresh()}
-    else if(a==='newgame'){game=null;st=null;lsSet('mts-host-game',null);clearInterval(poll);render()}
+    else if(a==='again'){if(!PACKS[cfg.pack])await loadPack(cfg.pack);await host('restart',{deck:buildDeck(cfg.pack,cfg.level,cfg.count),cfg:{secs:cfg.secs}});lastKey='';startPolling()}
+    else if(a==='newgame'){game=null;st=null;lsSet('mts-host-game',null);clearTimeout(poll);render()}
   }catch(err){msg=err.message;b.disabled=false;render()}
   lsSet('mts-host-cfg',JSON.stringify(cfg));
 });
@@ -385,7 +410,9 @@ document.addEventListener('keydown',e=>{if(e.key!=='Enter'||!st||e.target.closes
   if(!game)render();
 })();
 if(!game&&PACKS[cfg.pack])render();
+TriviaAcct.ready.then(()=>{if(TriviaAcct.on&&(!game||(st&&st.state==='end')))render()});
 }
 </script>
+<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/trivia/sw.js',{scope:'/trivia/'}).catch(()=>{}));</script>
 </body>
 </html>

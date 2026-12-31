@@ -1,4 +1,4 @@
-// Movie Trivia Showdown for landhllc.com/trivia: one big screen (the host) runs the game, and
+// Trivia Showdown for landhllc.com/trivia: one big screen (the host) runs the game, and
 // players join on their own phones by scanning a QR code.
 //
 // POST /api/trivia/new            create a game: { cfg, deck } -> { code, token }
@@ -10,8 +10,15 @@
 //
 // Only the big screen writes the game record, so there are no write races on it. Players and
 // answers are separate records; an answer can be written once.
+//
+// Screens check in on a schedule set here (waitFor), so the pace can change without touching the
+// pages. A phone check-in costs one record read, whatever the size of the game.
+//
+// A device id (pid) works like a password for that phone, so it is never sent to other devices.
+// Everyone else sees pub(code, pid) instead.
 import { getStore } from "@netlify/blobs";
 import type { Config } from "@netlify/functions";
+import { saveGame, whoAmI, type GameResult } from "../lib/trivia-history.mts";
 import { createHash, randomInt, randomUUID, timingSafeEqual } from "node:crypto";
 
 const store = () => getStore({ name: "trivia-games", consistency: "strong" });
@@ -27,13 +34,13 @@ const PTS: Record<string, number> = { easy: 100, medium: 200, hard: 300, expert:
 type Q = { lv: string; q: string; opts: string[]; ans: number; fact?: string };
 type Score = { score: number; right: number; fast: number | null; last?: { k: number | null; pts: number; ms: number | null; first?: boolean } };
 type Game = {
-  code: string; token: string; created: number; updated: number;
-  cfg: { secs: number; level: string };
+  code: string; token: string; created: number; updated: number; hostUid?: string;
+  cfg: { secs: number; level: string; topic?: string };
   deck: Q[]; state: "lobby" | "reading" | "question" | "reveal" | "end"; qi: number; qStart: number;
   scores: Record<string, Score>; names: Record<string, { name: string; color: string }>;
   removed: string[]; tally?: number[]; firstPid?: string | null; round?: number;
 };
-type Player = { name: string; joined: number };
+type Player = { name: string; joined: number; uid?: string }; // uid: the signed-in account, if any
 type Answer = { k: number; ms: number; at: number };
 
 const gKey = (c: string) => `g/${c}`;
@@ -41,11 +48,20 @@ const pPre = (c: string) => `p/${c}/`;
 // Each restart gets a new round number, so last game's answers don't block this game's.
 const aPre = (c: string, qi: number, round = 0) => `a/${c}/${round}-${qi}/`;
 
+const pub = (code: string, pid: string) => createHash("sha256").update(`${code}:${pid}`).digest("hex").slice(0, 12);
+
+// Player records already read by this copy of the server. The etag changes when a record does.
+const seen = new Map<string, { etag: string; p: Player }>();
 async function players(s: ReturnType<typeof store>, code: string) {
   const { blobs } = await s.list({ prefix: pPre(code) });
   const out: Record<string, Player> = {};
   await Promise.all(blobs.map(async (b) => {
-    const p = (await s.get(b.key, { type: "json" })) as Player | null;
+    const had = seen.get(b.key);
+    let p = had && b.etag && had.etag === b.etag ? had.p : null;
+    if (!p) {
+      p = (await s.get(b.key, { type: "json" })) as Player | null;
+      if (p && b.etag) { if (seen.size > 5000) seen.clear(); seen.set(b.key, { etag: b.etag, p }); }
+    }
     if (p) out[b.key.slice(pPre(code).length)] = p;
   }));
   return out;
@@ -58,6 +74,26 @@ async function answers(s: ReturnType<typeof store>, code: string, qi: number, ro
     if (a) out[b.key.slice(aPre(code, qi, round).length)] = a;
   }));
   return out;
+}
+// Who has answered, without opening the answers.
+async function answeredPids(s: ReturnType<typeof store>, code: string, qi: number, round = 0) {
+  const pre = aPre(code, qi, round);
+  return (await s.list({ prefix: pre })).blobs.map((b) => b.key.slice(pre.length));
+}
+// How long a screen should wait before it checks in again, in ms. Phones only hurry when the next
+// thing to show can't wait: the answer choices. The big screen makes every change itself, so it only
+// hurries to count answers. A slow check-in never costs points: speed is timed on the phone.
+function waitFor(g: Game, host: boolean, mine: boolean) {
+  const idle = Date.now() - g.updated > 30 * 60e3; // nobody has touched this game in a while
+  if (g.state === "question") {
+    if (host) return 1000;
+    const left = g.cfg.secs * 1000 - (Date.now() - g.qStart);
+    const pace = mine ? 2000 : 3000;
+    return left > 0 ? Math.max(1000, Math.min(pace, left + 400)) : idle ? 10000 : 1500;
+  }
+  if (idle) return 10000;
+  if (host) return g.state === "lobby" ? 2000 : 10000;
+  return { lobby: 3000, reading: 1000, reveal: 2500, end: 8000 }[g.state];
 }
 // Give every joined player a stable color and name in the game record.
 function syncNames(g: Game, ps: Record<string, Player>) {
@@ -81,7 +117,7 @@ const cleanQ = (q: any): Q | null => {
 function publicState(g: Game, host: boolean, pid: string | null, extra: Record<string, unknown> = {}) {
   const q = g.deck[g.qi];
   const board = Object.entries(g.names).filter(([id]) => !g.removed.includes(id))
-    .map(([id, n]) => ({ id, name: n.name, color: n.color, score: g.scores[id]?.score || 0, right: g.scores[id]?.right || 0, fast: g.scores[id]?.fast ?? null, last: g.state === "reveal" || g.state === "end" ? g.scores[id]?.last || null : null }))
+    .map(([id, n]) => ({ id: pub(g.code, id), name: n.name, color: n.color, score: g.scores[id]?.score || 0, right: g.scores[id]?.right || 0, fast: g.scores[id]?.fast ?? null, last: g.state === "reveal" || g.state === "end" ? g.scores[id]?.last || null : null }))
     .sort((a, b) => b.score - a.score);
   const out: any = {
     code: g.code, state: g.state, qi: g.qi, total: g.deck.length, secs: g.cfg.secs,
@@ -90,17 +126,36 @@ function publicState(g: Game, host: boolean, pid: string | null, extra: Record<s
   };
   if (q && g.state !== "lobby") {
     out.question = g.state === "reading" ? { lv: q.lv, pts: PTS[q.lv], q: q.q } : { lv: q.lv, pts: PTS[q.lv], q: q.q, opts: q.opts };
-    if (g.state === "reveal" || g.state === "end") { out.question.ans = q.ans; out.question.fact = q.fact; out.tally = g.tally; out.firstPid = g.firstPid || null; }
+    if (g.state === "reveal" || g.state === "end") { out.question.ans = q.ans; out.question.fact = q.fact; out.tally = g.tally; out.firstPid = g.firstPid ? pub(g.code, g.firstPid) : null; }
   }
   if (pid) {
-    out.you = g.names[pid] ? { ...g.names[pid], removed: g.removed.includes(pid), score: g.scores[pid]?.score || 0, last: out.question?.ans != null ? g.scores[pid]?.last || null : null } : null;
+    out.you = g.names[pid] ? { id: pub(g.code, pid), ...g.names[pid], removed: g.removed.includes(pid), score: g.scores[pid]?.score || 0, last: out.question?.ans != null ? g.scores[pid]?.last || null : null } : null;
     // Tied players share a place: 1st, 1st, 3rd.
-    const mine = board.find((b) => b.id === pid);
+    const mine = board.find((b) => b.id === pub(g.code, pid));
     out.rank = mine ? board.filter((b) => b.score > mine.score).length + 1 : null;
   }
   if (host) out.host = true;
+  out.wait = waitFor(g, host, extra.mine != null);
   return out;
 }
+
+// When a game ends, save the result for everyone who is signed in.
+async function record(g: Game, ps: Record<string, Player>, asked: number) {
+  const board = Object.keys(g.names).filter((id) => !g.removed.includes(id)).map((id) => ({ id, name: g.names[id].name, ...g.scores[id] })).sort((a, b) => b.score - a.score);
+  if (!asked || !board.length) return;
+  const top = board[0].score;
+  const base = { at: Date.now(), topic: g.cfg.topic || "", level: g.cfg.level, asked, players: board.length, winner: board.filter((b) => b.score === top).map((b) => b.name).join(" and ").slice(0, 80), top };
+  const out: Record<string, GameResult> = {};
+  for (const b of board) {
+    const uid = ps[b.id]?.uid;
+    if (uid && !(out[uid] && out[uid].score! >= b.score)) out[uid] = { ...base, hosted: uid === g.hostUid, name: b.name, place: board.filter((x) => x.score > b.score).length + 1, score: b.score, right: b.right, fast: b.fast };
+  }
+  if (g.hostUid && !out[g.hostUid]) out[g.hostUid] = { ...base, hosted: true };
+  await saveGame(`${g.created}-${g.code}-${g.round || 0}`, out);
+}
+
+// Questions finished so far.
+const asked = (g: Game) => (g.state === "reveal" ? g.qi + 1 : Math.max(0, g.qi));
 
 async function handle(req: Request) {
   const s = store();
@@ -118,7 +173,7 @@ async function handle(req: Request) {
       if (!(await s.getMetadata(gKey(code)))) break;
     }
     const secs = Math.min(60, Math.max(5, Number(body.cfg?.secs) || 20));
-    const g: Game = { code, token: randomUUID(), created: Date.now(), updated: Date.now(), cfg: { secs, level: String(body.cfg?.level || "") }, deck, state: "lobby", qi: -1, qStart: 0, scores: {}, names: {}, removed: [] };
+    const g: Game = { code, token: randomUUID(), created: Date.now(), updated: Date.now(), hostUid: (await whoAmI(req)) || undefined, cfg: { secs, level: String(body.cfg?.level || "").slice(0, 20), topic: String(body.cfg?.topic || "").slice(0, 60) }, deck, state: "lobby", qi: -1, qStart: 0, scores: {}, names: {}, removed: [] };
     await s.setJSON(gKey(code), g);
     return json({ code, token: g.token });
   }
@@ -136,7 +191,8 @@ async function handle(req: Request) {
     if (!ps[pid] && Object.keys(ps).length >= MAX_PLAYERS) return json({ error: "This game is full." }, 409);
     const clash = Object.entries(ps).find(([id, p]) => id !== pid && p.name.toLowerCase() === name.toLowerCase());
     if (clash) return json({ error: "Someone already has that name. Try another." }, 409);
-    await s.setJSON(pPre(code) + pid, { name, joined: ps[pid]?.joined || Date.now() });
+    const uid = await whoAmI(req);
+    await s.setJSON(pPre(code) + pid, { name, joined: ps[pid]?.joined || Date.now(), ...(uid ? { uid } : {}) });
     return json({ ok: true });
   }
 
@@ -147,13 +203,15 @@ async function handle(req: Request) {
     if (host) {
       const ps = await players(s, code);
       extra.lobby = Object.entries(ps).filter(([id]) => !g.removed.includes(id)).sort((a, b) => a[1].joined - b[1].joined || (a[0] < b[0] ? -1 : 1)) // join order, so names hold still between polls
-        .map(([id, p]) => ({ id, name: p.name, color: g.names[id]?.color || null }));
-      if (g.state === "question") extra.answered = Object.keys(await answers(s, code, g.qi, g.round)).filter((id) => !g.removed.includes(id)).length;
+        .map(([id, p]) => ({ id: pub(code, id), name: p.name, color: g.names[id]?.color || null }));
+      if (g.state === "question") extra.answered = (await answeredPids(s, code, g.qi, g.round)).filter((id) => !g.removed.includes(id)).length;
     }
     if (pid && PID_RE.test(pid)) {
-      if (g.state === "question") {
+      // A phone remembers its own answer. It only asks after a reload.
+      if (g.state === "question" && url.searchParams.get("k") != null) {
+        extra.mine = Number(url.searchParams.get("k"));
+      } else if (g.state === "question" && url.searchParams.get("mine") !== "0") {
         const mine = (await s.get(aPre(code, g.qi, g.round) + pid, { type: "json" })) as Answer | null;
-        extra.answered = undefined;
         extra.mine = mine ? mine.k : null;
       }
       if (!g.names[pid]) {
@@ -184,11 +242,14 @@ async function handle(req: Request) {
     if (!isHost(g, req)) return json({ error: "Only the big screen can do that." }, 400);
     const action = String(body.action || "");
     if (action === "remove") {
-      const pid = String(body.pid || "");
-      if (PID_RE.test(pid) && !g.removed.includes(pid)) g.removed.push(pid);
+      const pid = Object.keys(await players(s, code)).find((id) => pub(code, id) === String(body.pid || ""));
+      if (pid && !g.removed.includes(pid)) g.removed.push(pid);
     } else if (action === "start" || action === "next") {
-      syncNames(g, await players(s, code));
-      if (g.qi + 1 >= g.deck.length) g.state = "end";
+      if (g.state === "end") return json(publicState(g, true, null));
+      const ps = await players(s, code);
+      syncNames(g, ps);
+      if (action === "start" && !g.hostUid) g.hostUid = (await whoAmI(req)) || undefined;
+      if (g.qi + 1 >= g.deck.length) { await record(g, ps, asked(g)); g.state = "end"; }
       // The host reads the question aloud first; the choices go to the phones when they tap Show the answers.
       else { g.qi += 1; g.state = "reading"; g.qStart = 0; g.tally = undefined; g.firstPid = null; }
     } else if (action === "open") {
@@ -223,6 +284,8 @@ async function handle(req: Request) {
       for (const sc of Object.values(g.scores)) { sc.score = 0; sc.right = 0; sc.fast = null; sc.last = undefined; }
       if (body.cfg?.secs) g.cfg.secs = Math.min(60, Math.max(5, Number(body.cfg.secs) || 20));
     } else if (action === "end") {
+      if (g.state === "end") return json(publicState(g, true, null));
+      await record(g, await players(s, code), asked(g));
       g.state = "end";
     } else return json({ error: "Unknown action." }, 400);
     g.updated = Date.now();
