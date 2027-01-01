@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <script>
+        // Sign-in and password links for the trivia game can land here. Send those visitors on to the game.
+        if (/[#&](access_token|confirmation_token|recovery_token|invite_token|email_change_token|error_description)=/.test(location.hash)) location.replace('/trivia/account/' + location.hash);
+    </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>L and H LLC - Salesforce Consulting Experts</title>

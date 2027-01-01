@@ -146,14 +146,17 @@ const okNext=n=>typeof n==='string'&&/^\/trivia\/[\w\/?=&-]*$/.test(n);
 let next=new URLSearchParams(location.search).get('next');
 try{if(okNext(next))sessionStorage.setItem('mts-next',next);else next=sessionStorage.getItem('mts-next')}catch(e){}
 if(!okNext(next))next='/trivia/';
+// Google's sign-in page can get stuck inside a home screen app, where there is no back button, so email comes first there.
+const inApp=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 let view='in',set=null,user=null,data=null,msg='',err='',busy=false,sure=false,email='';
 
 function formHTML(){
   if(view==='sent')return `<section class="panel"><h2>Check your email</h2><p style="margin:0">${esc(msg)}</p><button class="link" data-v="in">Back to sign in</button></section>`;
   const up=view==='up',forgot=view==='forgot',reset=view==='reset';
   const title=up?'Create an account':forgot?'Reset your password':reset?'Choose a new password':'Sign in';
+  const google=!forgot&&!reset&&set.providers.google?`<div style="margin:${inApp?'18px 0 0':'0 0 14px'}"><button class="ghost" data-act="google">Continue with Google</button><p class="muted" style="margin:6px 0 0;font-size:14px">${inApp?'If Google gets stuck, close the app, open it again and use your email instead.':'If Google gets stuck, come back here and use your email instead.'} Used Google before? Tap Forgot password to set a password for the same account.</p></div>`:'';
   return `<section class="panel"><h2>${title}</h2><p class="muted" style="margin:0 0 12px">${reset?'Then you\'re all set.':forgot?'We\'ll email you a link.':'An account saves your games, scores and wins. You never need one to play.'}</p>
-    ${!forgot&&!reset&&set.providers.google?'<button class="ghost" data-act="google" style="margin-bottom:14px">Continue with Google</button>':''}
+    ${google&&!inApp?google:''}
     <form id="f">
       ${up?'<label class="f">Name<input id="name" maxlength="18" autocomplete="nickname" required></label>':''}
       ${reset?'':`<label class="f">Email<input id="email" type="email" autocomplete="email" required value="${esc(email)}"></label>`}
@@ -162,7 +165,7 @@ function formHTML(){
       ${err?`<p class="err" role="alert">${esc(err)}</p>`:''}
       <button class="go" type="submit" ${busy?'disabled':''}>${busy?'One moment…':up?'Create account':forgot?'Email me a link':reset?'Save password':'Sign in'}</button>
     </form>
-    ${reset?'':`<div class="row" style="margin-top:8px;gap:18px">${view!=='in'?'<button class="link" data-v="in">I have an account</button>':''}${!up&&!set.disableSignup?'<button class="link" data-v="up">Create an account</button>':''}${!forgot?'<button class="link" data-v="forgot">Forgot password?</button>':''}</div>`}</section>`;
+    ${reset?'':`<div class="row" style="margin-top:8px;gap:18px">${view!=='in'?'<button class="link" data-v="in">I have an account</button>':''}${!up&&!set.disableSignup?'<button class="link" data-v="up">Create an account</button>':''}${!forgot?'<button class="link" data-v="forgot">Forgot password?</button>':''}</div>`}${google&&inApp?google:''}</section>`;
 }
 function gamesHTML(){
   if(!data)return `<section class="panel">${err?`<p class="err">${esc(err)}</p><button class="ghost" data-act="retry" style="margin-top:12px">Try again</button>`:'<p class="muted" style="margin:0">Loading your games…</p>'}</section>`;
@@ -218,6 +221,7 @@ document.addEventListener('click',async e=>{
 (async()=>{
   try{set=await A.getSettings();if(!set||!set.providers)set=null}catch(e){set=null}
   if(!set){render();return}
+  if(/[#&]error(_description)?=/.test(location.hash)){err="That sign-in didn't finish. Try again, or use your email.";history.replaceState(null,'',location.pathname)}
   try{const c=await A.handleAuthCallback();if(c){user=c.user;if(c.type==='recovery')view='reset';if(c.type==='confirmation')msg='Your email is confirmed.'}}catch(e){err='That link has expired or was already used. Try signing in.'}
   if(!user)user=await A.getUser();
   if(user&&view!=='reset')games();else render();

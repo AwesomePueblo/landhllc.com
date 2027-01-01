@@ -337,7 +337,7 @@ function scoring(){
 function render(){
   const app=$('app');
   document.body.classList.toggle('playing',!!(st&&(st.state==='question'||st.state==='reveal')));
-  $('foot').innerHTML=!game?`<a href="/trivia/play/">Have a game code? Join a game</a> ${TriviaAcct.link('/trivia/')} <a href="/trivia/privacy/">Privacy</a>`:!st||st.state==='end'?TriviaAcct.link('/trivia/'):'';
+  $('foot').innerHTML=offer?'':!game?`<a href="/trivia/play/">Have a game code? Join a game</a> ${TriviaAcct.link('/trivia/')} <a href="/trivia/privacy/">Privacy</a>`:!st||st.state==='end'?TriviaAcct.link('/trivia/'):'';
   if(!game){app.innerHTML=offer?offerHTML():setupHTML();$('scoring').innerHTML=scoring();return}
   $('scoring').innerHTML=scoring();
   if(!st){app.innerHTML='<p class="muted">Loading…</p>';return}
