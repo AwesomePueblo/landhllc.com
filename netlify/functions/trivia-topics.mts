@@ -7,17 +7,7 @@ const json = (body: unknown, status = 200) => Response.json(body, { status, head
 
 export default async (req: Request) => {
   try {
-    const s = topicStore();
-    // ONE-TIME CLEANUP (removed right after it runs): erase saved questions for topics no longer on the list.
-    if (new URL(req.url).searchParams.has("cleanup")) {
-      const gone: string[] = [];
-      for (const { key } of (await s.list()).blobs) {
-        const tid = key.startsWith("bank/") || key.startsWith("status/") ? key.split("/")[1] : key.startsWith("try/") ? key.split("/")[2] : null;
-        if (tid && !findTopic(tid)) { await s.delete(key); gone.push(key); }
-      }
-      return json({ gone, left: (await s.list()).blobs.map((x) => x.key) });
-    }
-    const id = new URL(req.url).searchParams.get("id");
+    const s = topicStore(), id = new URL(req.url).searchParams.get("id");
     const read = async (tid: string) => {
       const [bank, status] = await Promise.all([
         s.get(bankKey(tid), { type: "json" }) as Promise<Bank | null>,
