@@ -54,6 +54,8 @@ Write ${PER_LEVEL} questions at each level: easy (most people know it), medium (
 - "wrong" holds exactly three believable answers that are definitely wrong, in the same style and about the same length as the right one.
 - Keep each question under 150 characters and each answer under 60. The question is read out loud, so it must make sense without seeing the answers and must not give the answer away.
 - "fact" is one short, interesting sentence about the answer, or an empty string.
+- For movies, shows and games, cover many different titles, with at most two questions about any one title or series.
+- Don't quote song lyrics. Song titles, artists and dates are fine.
 - Keep it suitable for kids.
 - Don't repeat or reword any of these questions:
 ${known.map((q) => `  - ${q}`).join("\n") || "  (none yet)"}`);

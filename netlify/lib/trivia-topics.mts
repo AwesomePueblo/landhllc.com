@@ -8,13 +8,9 @@ export const LEVELS = ["easy", "medium", "hard"] as const;
 export const REFRESH_DAYS = 30;
 
 const topic = (id: string, name: string, desc: string) => ({ id, name, desc });
+// Keep topics broad. Nothing built around a single movie, series or company.
 // Topics with no built-in questions. AI writes them after a host starts a game with one and says yes.
 export const AI_TOPICS = [
-  topic("disney", "Disney and Pixar", "Animated favorites, songs and characters."),
-  topic("harrypotter", "Harry Potter", "Books and movies."),
-  topic("starwars", "Star Wars", "The movies and shows."),
-  topic("marvel", "Marvel movies", "Heroes, villains and Infinity Stones."),
-  topic("lotr", "The Lord of the Rings", "Hobbits, rings and Middle-earth."),
   topic("sitcoms", "TV sitcoms", "The Office, Friends, Seinfeld and more."),
   topic("music80s", "80s and 90s music", "Artists, songs and one-hit wonders."),
   topic("country", "Country music", "Classic and modern country."),
